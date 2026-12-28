@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.dalbam.jeombang.core.*
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,6 +109,13 @@ class ScreensTest {
         shot("year_months")
         rule.onNodeWithText("내 GPT에게 더 깊이 묻기").performScrollTo()
         shot("year_end")
+        rule.onNodeWithText("내 GPT에게 더 깊이 묻기").performClick()
+        rule.waitForIdle()
+        val chooser = org.robolectric.Shadows.shadowOf(rule.activity.application).nextStartedActivity
+        assertEquals(android.content.Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION")
+        val sent = chooser.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
+        assertTrue("정미년" in sent.getStringExtra(android.content.Intent.EXTRA_TEXT)!!)
         val s = Saju.of(Birth(java.time.LocalDate.of(1990, 5, 15), java.time.LocalTime.of(14, 30), Gender.FEMALE))
         File("build/screens/year.txt").writeText(YearReading.read(s, Concern.MONEY).let { r ->
             r.sharp + "\n\n" + r.sections.joinToString("\n\n") { "[${it.title}] ${it.sting.orEmpty()}\n${it.body}\n근거: ${it.basis}" }
