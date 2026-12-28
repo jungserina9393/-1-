@@ -104,24 +104,25 @@ object SajuReading {
         val self = selves[s.day.stem]
         val sting = Stings.selves[s.day.stem]
         val dom = dominant(s)
+        val domBasis = "내 글자 가운데 ${dom.ko.josa("이", "가")} ${s.relationCount(dom)}개로 가장 두드러짐"
         val nowInstant = now.atTime(LocalTime.NOON).atZone(ZoneId.of("Asia/Seoul")).toInstant()
         val sajuYear = Saju.sajuYear(nowInstant)
         val yearPillar = Saju.yearPillar(sajuYear)
-        val nature = Section("타고난 바탕, ${self.image}", self.body, sting.second)
+        val nature = Section("타고난 바탕, ${self.image}", self.body, sting.second, "일간 ${Pillar.STEMS_KO[s.day.stem]}(${s.day.stemHanja})")
         val topics = listOf(
-            Concern.LOVE to Section("연애", love.getValue(dom), Stings.love[dom]),
-            Concern.MONEY to Section("재물", money.getValue(dom), Stings.money[dom]),
-            Concern.WORK to Section("일", work.getValue(dom), Stings.work[dom]),
+            Concern.LOVE to Section("연애", love.getValue(dom), Stings.love[dom], domBasis),
+            Concern.MONEY to Section("재물", money.getValue(dom), Stings.money[dom], domBasis),
+            Concern.WORK to Section("일", work.getValue(dom), Stings.work[dom], domBasis),
         )
         val yearRelation = s.relation(yearPillar.stemElement)
-        val year = Section("${sajuYear}년 ${yearPillar.ko}년 운", yearLuck.getValue(yearRelation), Stings.year[yearRelation])
+        val year = Section("${sajuYear}년 ${yearPillar.ko}년 운", yearLuck.getValue(yearRelation), Stings.year[yearRelation], "${yearPillar.ko}년의 ${Pillar.STEMS_KO[yearPillar.stem].toString().josa("은", "는")} 나에게 ${TenGod.ofStem(s.day.stem, yearPillar.stem).ko}")
         val rest = listOf(
             Section("오행의 균형", balance(s)),
             year,
             luckText(s, now),
-            Section("기운을 돕는 것", helperAdvice.getValue(s.helper)),
-            Section("오늘의 한마디", today.getValue(s.relation(Saju.dayPillar(now).stemElement))),
-        )
+            Section("기운을 돕는 것", helperAdvice.getValue(s.helper), basis = "${if (s.strong) "신강" else "신약"} 사주에 필요한 ${s.helper.hanja}"),
+            Section("오늘의 한마디", today.getValue(s.relation(Saju.dayPillar(now).stemElement)), basis = "오늘은 ${Saju.dayPillar(now).ko}일"),
+        ) + listOfNotNull(s.boundarySection())
         return Reading("사주", self.verdict, sting.first, arrange(concern, nature, topics, rest))
     }
 }

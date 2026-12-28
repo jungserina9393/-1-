@@ -22,9 +22,9 @@ import com.dalbam.jeombang.core.Gender
 @Composable
 fun SajuScreen(m: AppModel) {
     val f = m.form
-    Page(m.probe?.question ?: "언제 태어나셨소?", m::back, footer = {
+    Page(m.probe?.question ?: if (m.yearly) "새해에 누가 찾아오나 봅시다.\n언제 태어나셨소?" else "언제 태어나셨소?", m::back, footer = {
         m.formError?.let { ErrorText(it) }
-        MainButton(m.probe?.let { "${it.label} 보기" } ?: "사주 보기", onClick = m::readSaju)
+        MainButton(m.probe?.let { "${it.label} 보기" } ?: if (m.yearly) "신년운세 보기" else "사주 보기", onClick = m::readSaju)
     }) {
         Choices(listOf(0, 1, 2), if (!f.lunar) 0 else if (f.leap) 2 else 1,
             { listOf("양력", "음력", "음력 윤달")[it] }) { m.form = f.copy(lunar = it > 0, leap = it == 2) }

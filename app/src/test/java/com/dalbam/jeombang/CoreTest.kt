@@ -82,7 +82,7 @@ class CoreTest {
             s.pillars.forEach { assertEquals(it.stem % 2, it.branch % 2) }
             Concern.entries.forEach { c ->
                 val r = SajuReading.read(s, c, LocalDate.of(2026, 12, 28))
-                assertEquals(9, r.sections.size)
+                assertEquals(if (s.nearby().isEmpty()) 9 else 10, r.sections.size)
                 assertTrue(r.sections.all { it.body.isNotBlank() })
             }
             d = d.plusDays(37); i++
@@ -121,6 +121,64 @@ class CoreTest {
         assertEquals(0, Probes.peachCount(s))
         assertEquals(1, Probes.canopyCount(s))
         assertEquals(0, Probes.gwimunCount(s))
+    }
+
+    /** 2027년 절입일과 월건 기준표. */
+    @Test fun months2027() {
+        val y = YearLuck(saju("1990-05-15", "14:30"), 2027)
+        assertEquals("정미", y.pillar.ko)
+        assertEquals("임인 2/4,계묘 3/6,갑진 4/5,을사 5/6,병오 6/6,정미 7/7,무신 8/8,기유 9/8,경술 10/8,신해 11/8,임자 12/7,계축 1/6",
+            y.months.joinToString(",") { "${it.pillar.ko} ${it.start.monthValue}/${it.start.dayOfMonth}" })
+        assertEquals("10:46", y.months[0].start.toLocalTime().toString().take(5))
+        assertEquals(TenGod.JEONGGWAN, y.stemGod) // 경금에게 정화는 정관, 미토는 정인
+        assertEquals(TenGod.JEONGIN, y.branchGod)
+        assertEquals(2027, YearLuck.target(LocalDate.of(2026, 12, 28)))
+        assertEquals(2027, YearLuck.target(LocalDate.of(2027, 1, 10)))
+    }
+
+    @Test fun branchTies() {
+        fun t(a: Char, b: Char) = Tie.of(Pillar.BRANCHES_KO.indexOf(a), Pillar.BRANCHES_KO.indexOf(b))
+        assertEquals(Tie.CLASH, t('축', '미')); assertEquals(Tie.PUNISH, t('술', '미')); assertEquals(Tie.HARM, t('자', '미'))
+        assertEquals(Tie.JOIN, t('오', '미')); assertEquals(Tie.HALF, t('묘', '미')); assertEquals(Tie.HALF, t('해', '묘'))
+        assertNull(t('해', '미')); assertNull(t('인', '미')); assertEquals(Tie.PUNISH, t('진', '진')); assertNull(t('미', '미'))
+    }
+
+    /** 앞에서 좋다고 한 달을 뒤에서 뒤집지 않는다. 본문에 사주 용어가 새지 않는다. */
+    @Test fun yearReadingIsConsistent() {
+        val jargon = TenGod.entries.map { it.ko } + listOf("신강", "신약", "일간", "일지", "월지", "반합", "합니다", "입니다")
+        (0 until 1500).forEach { i ->
+            val s = Saju.of(Birth(LocalDate.of(1955, 1, 1).plusDays(i * 13L), if (i % 6 == 0) null else LocalTime.of(i * 5 % 24, i * 11 % 60), Gender.entries[i % 2]))
+            val y = YearLuck(s, 2027)
+            assertEquals(listOf(4, 4, 4), Tone.entries.map { t -> y.months.count { it.tone == t } })
+            assertTrue((y.moneyIn + y.loveIn + y.workMove).none { it.tone == Tone.CARE })
+            assertTrue((y.moneyOut + y.workCare + y.loveCare + y.worst).all { it.tone == Tone.CARE })
+            assertTrue(y.best.all { it.tone == Tone.GOOD })
+            assertEquals(12, YearReading.read(s, Concern.MONEY, LocalDate.of(2026, 12, 28)).sections.filter { "할 일:" in it.body }.map { it.body }.toSet().size)
+            val r = YearReading.read(s, Concern.entries[i % 4], LocalDate.of(2026, 12, 28))
+            assertTrue(r.sections.size in 20..21)
+            r.sections.forEach { sec ->
+                assertTrue(sec.title, sec.basis != null)
+                assertTrue(sec.body, "(으)" !in sec.body && "인연가" !in sec.body)
+                jargon.forEach { w -> assertTrue("${sec.title}: $w", w !in sec.body) }
+            }
+        }
+    }
+
+    @Test fun boundaryBirthWarns() {
+        assertTrue(saju("2000-01-01", "11:50").nearby().isNotEmpty())
+        assertTrue(saju("2000-01-01", "12:30").nearby().isEmpty())
+        assertTrue(saju("2024-02-04", "17:20").nearby().any { it.year.ko == "갑진" })
+    }
+
+    @Test fun josa() {
+        assertEquals("진과", "진".josa("과", "와")); assertEquals("오와", "오".josa("과", "와"))
+        assertEquals("을로", "을".josa("으로", "로")); assertEquals("임술로", "임술".josa("으로", "로")); assertEquals("갑진으로", "갑진".josa("으로", "로"))
+    }
+
+    @Test fun aiQuestionHidesBirthday() {
+        val t = AiQuestion.text(saju("1990-05-15", "14:30"), LocalDate.of(2026, 12, 28))
+        assertTrue("경진(庚辰)" in t && "정미년" in t)
+        assertTrue("1990" !in t && "5월 15" !in t)
     }
 
     @Test fun everyChoiceHasASting() {

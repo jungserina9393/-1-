@@ -19,9 +19,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dalbam.jeombang.R
 import com.dalbam.jeombang.core.Probe
+import com.dalbam.jeombang.core.Saju
+import com.dalbam.jeombang.core.YearLuck
+import java.time.LocalDate
 
 @Composable
-fun HomeScreen(open: (Screen, Probe?) -> Unit) = Column(
+fun HomeScreen(newYear: () -> Unit, open: (Screen, Probe?) -> Unit) = Column(
     Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(rememberScrollState()),
 ) {
     Text(
@@ -38,6 +41,8 @@ fun HomeScreen(open: (Screen, Probe?) -> Unit) = Column(
         "찔려도 난 모르오", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
         style = MaterialTheme.typography.headlineMedium, color = Ink.Text,
     )
+    val year = YearLuck.target(LocalDate.now())
+    Method("신년운세", "${year}년 ${Saju.yearPillar(year).ko}년, 열두 달을 짚습니다", newYear)
     Probe.entries.forEach { p -> Method(p.label, p.about) { open(Screen.SAJU, p) } }
     Text(
         "제대로 보려면", Modifier.padding(start = 24.dp, top = 28.dp, bottom = 12.dp),

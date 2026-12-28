@@ -59,13 +59,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var palmStep by mutableIntStateOf(-1)
     var reading by mutableStateOf<Reading?>(null)
     var probe by mutableStateOf<Probe?>(null)
+    /** 신년운세를 보는 중인지. */
+    var yearly by mutableStateOf(false)
     var harsh by mutableStateOf(true)
     var saju by mutableStateOf<Saju?>(null)
     private var from = Screen.HOME
     private var job: Job? = null
 
-    fun open(s: Screen, p: Probe? = null) {
-        probe = p
+    fun open(s: Screen, p: Probe? = null, newYear: Boolean = false) {
+        probe = p; yearly = newYear
         photo = null; faceError = null; formError = null
         palm = emptyMap(); palmStep = -1
         screen = s
@@ -92,7 +94,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             formError = null
             saveForm()
             val s = Saju.of(it)
-            show(probe?.let { p -> Probes.read(p, s) } ?: SajuReading.read(s, concern), s)
+            show(probe?.let { p -> Probes.read(p, s) } ?: if (yearly) YearReading.read(s, concern) else SajuReading.read(s, concern), s)
         }.onFailure { formError = it.message }
     }
 
@@ -161,12 +163,12 @@ fun App(m: AppModel = viewModel()) {
     BackHandler(m.screen != Screen.HOME, m::back)
     Crossfade(m.screen, label = "screen") {
         when (it) {
-            Screen.HOME -> HomeScreen(m::open)
+            Screen.HOME -> HomeScreen({ m.open(Screen.SAJU, newYear = true) }) { s, p -> m.open(s, p) }
             Screen.SAJU -> SajuScreen(m)
             Screen.FACE -> FaceScreen(m)
             Screen.PALM -> PalmScreen(m)
             Screen.GATE -> GateScreen(m::back, m::tell)
-            Screen.RESULT -> m.reading?.let { r -> ResultScreen(r, m.harsh, m.saju, m.probe, m::back, m::home, m::switchProbe) }
+            Screen.RESULT -> m.reading?.let { r -> ResultScreen(r, m.harsh, m.saju, m.probe, m.yearly, m::back, m::home, m::switchProbe) }
             Screen.ABOUT -> AboutScreen(m::back, m::forget)
         }
     }

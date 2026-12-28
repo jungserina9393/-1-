@@ -93,6 +93,26 @@ class ScreensTest {
         shot("palm_result")
     }
 
+    @Test fun newYearFlow() {
+        tap("신년운세")
+        listOf("년" to "1990", "월" to "5", "일" to "15", "시 (0~23)" to "14", "분" to "30").forEach { (l, v) ->
+            rule.onNode(hasSetTextAction() and hasText(l)).performScrollTo().performTextInput(v)
+        }
+        button("신년운세 보기")
+        button("독하게 말해 주시오")
+        shot("year")
+        rule.onNodeWithText("일").performScrollTo()
+        shot("year_money")
+        rule.onNodeWithText("9월, ", substring = true).performScrollTo()
+        shot("year_months")
+        rule.onNodeWithText("내 GPT에게 더 깊이 묻기").performScrollTo()
+        shot("year_end")
+        val s = Saju.of(Birth(java.time.LocalDate.of(1990, 5, 15), java.time.LocalTime.of(14, 30), Gender.FEMALE))
+        File("build/screens/year.txt").writeText(YearReading.read(s, Concern.MONEY).let { r ->
+            r.sharp + "\n\n" + r.sections.joinToString("\n\n") { "[${it.title}] ${it.sting.orEmpty()}\n${it.body}\n근거: ${it.basis}" }
+        } + "\n\n=====\n" + AiQuestion.text(s))
+    }
+
     @Test fun probeFlow() {
         tap("신기")
         listOf("년" to "1995", "월" to "11", "일" to "3", "시 (0~23)" to "21", "분" to "10").forEach { (l, v) ->

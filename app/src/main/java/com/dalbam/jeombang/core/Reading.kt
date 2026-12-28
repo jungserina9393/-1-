@@ -2,15 +2,18 @@ package com.dalbam.jeombang.core
 
 enum class Concern(val label: String) { OVERALL("총운"), LOVE("연애"), MONEY("재물"), WORK("일") }
 
-/** @param sting 독하게 들을 때만 본문 위에 크게 보이는 한마디 */
-data class Section(val title: String, val body: String, val sting: String? = null)
+/**
+ * @param sting 독하게 들을 때만 본문 위에 크게 보이는 한마디
+ * @param basis 어떤 글자 때문인지 적는 근거. 사주 용어는 여기에만 쓴다
+ */
+data class Section(val title: String, val body: String, val sting: String? = null, val basis: String? = null)
 
 /**
  * @param verdict 부적에 적히는 부드러운 한마디
  * @param sharp 부적에 적히는 독한 한마디
  * @param figure 숫자 점의 결과값. 예: 64%
  */
-data class Reading(val name: String, val verdict: String, val sharp: String, val sections: List<Section>, val figure: String? = null) {
+data class Reading(val name: String, val verdict: String, val sharp: String, val sections: List<Section>, val figure: String? = null, val months: List<YearMonthLuck> = emptyList()) {
     fun headline(harsh: Boolean) = if (harsh) sharp else verdict
 
     fun shareText(harsh: Boolean) = buildString {

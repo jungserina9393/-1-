@@ -23,15 +23,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dalbam.jeombang.ShareCard
+import com.dalbam.jeombang.core.AiQuestion
 import com.dalbam.jeombang.core.Element
 import com.dalbam.jeombang.core.Pillar
 import com.dalbam.jeombang.core.Probe
 import com.dalbam.jeombang.core.Probes
 import com.dalbam.jeombang.core.Reading
 import com.dalbam.jeombang.core.Saju
+import com.dalbam.jeombang.core.Tone
+import com.dalbam.jeombang.core.YearMonthLuck
 
 @Composable
-fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, onBack: () -> Unit, onHome: () -> Unit, onProbe: (Probe) -> Unit) {
+fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly: Boolean, onBack: () -> Unit, onHome: () -> Unit, onProbe: (Probe) -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(key(probe) { rememberScrollState() })) {
         TextAction("뒤로", onBack, Modifier.padding(start = 12.dp))
@@ -52,28 +55,57 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, onBack:
             }
         }
         Column(Modifier.padding(horizontal = 24.dp)) {
+            if (r.months.isNotEmpty()) MonthGrid(r.months)
             r.sections.forEachIndexed { i, s ->
                 if (i > 0) Rule()
                 Text(s.title, Modifier.padding(top = 26.dp).semantics { heading() },
                     style = if (i == 0 && !harsh) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, color = Ink.Text)
                 if (harsh && s.sting != null) Text(s.sting, Modifier.padding(top = 12.dp),
                     style = MaterialTheme.typography.headlineMedium, color = Ink.Paper)
-                Text(s.body, Modifier.padding(top = 10.dp, bottom = 26.dp), style = MaterialTheme.typography.bodyLarge,
+                Text(s.body, Modifier.padding(top = 10.dp, bottom = if (s.basis == null) 26.dp else 10.dp), style = MaterialTheme.typography.bodyLarge,
                     color = if (i == 0) Ink.Text else Ink.Sub)
+                s.basis?.let {
+                    Text("근거: $it", Modifier.padding(bottom = 26.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
+                }
             }
-            if (probe == null) saju?.let { LuckRow(it) }
+            if (probe == null && !yearly) saju?.let { LuckRow(it) }
             Text("전통 풀이를 바탕으로 한 재미용 점사입니다. 건강, 돈, 법률처럼 중요한 결정은 전문가와 상의하세요.",
                 Modifier.padding(vertical = 20.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
             MainButton(if (harsh) "이 독설 친구에게 보내기" else "친구에게 보내기") {
                 context.startActivity(Intent.createChooser(ShareCard.intent(context, r, harsh), null))
             }
             Spacer(Modifier.height(10.dp))
+            if (yearly && saju != null) {
+                QuietButton("내 GPT에게 더 깊이 묻기") {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, AiQuestion.text(saju))
+                    context.startActivity(Intent.createChooser(send, null))
+                }
+                Text("여덟 글자와 성별을 채운 질문지를 보냅니다. 생년월일은 넣지 않지만 여덟 글자로 어림할 수는 있습니다. 하는 일과 궁금한 것은 보내기 전에 적어 주세요.",
+                    Modifier.padding(top = 8.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
+            }
             if (probe != null) Probe.entries.filter { it != probe }.forEach {
                 QuietButton("내 ${it.label}도 보기") { onProbe(it) }
                 Spacer(Modifier.height(10.dp))
             }
             QuietButton("다른 점 보기", onHome)
             Spacer(Modifier.height(28.dp))
+        }
+    }
+}
+
+/** 열두 달을 네 칸씩 세 줄로. 색에만 기대지 않게 말로도 적는다. */
+@Composable
+private fun MonthGrid(months: List<YearMonthLuck>) = Column(Modifier.padding(top = 24.dp, bottom = 8.dp)) {
+    months.chunked(4).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+            row.forEach { m ->
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(m.name, style = MaterialTheme.typography.titleLarge,
+                        color = when (m.tone) { Tone.GOOD -> Ink.Paper; Tone.PLAIN -> Ink.Text; Tone.CARE -> Ink.Warn })
+                    Text(when (m.tone) { Tone.GOOD -> "좋음"; Tone.PLAIN -> "무난"; Tone.CARE -> "조심" },
+                        style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
+                }
+            }
         }
     }
 }
