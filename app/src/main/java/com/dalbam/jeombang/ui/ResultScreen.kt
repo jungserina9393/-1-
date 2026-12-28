@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -44,7 +45,7 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly:
                 .padding(8.dp).border(2.dp, Ink.Cinnabar).padding(horizontal = 20.dp, vertical = 28.dp),
         ) {
             if (r.cards.isNotEmpty()) Row(Modifier.padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                r.cards.forEach { Box(Modifier.width(88.dp).aspectRatio(0.6f).background(Ink.Cinnabar).padding(2.dp)) { CardFront(it) } }
+                r.cards.forEach { Box(Modifier.weight(1f, fill = false).widthIn(max = 88.dp).aspectRatio(0.6f).background(Ink.Cinnabar).padding(2.dp).testTag("card")) { CardFront(it) } }
             }
             r.figure?.let {
                 Text(r.figureLabel, style = MaterialTheme.typography.titleLarge, color = Ink.Base)

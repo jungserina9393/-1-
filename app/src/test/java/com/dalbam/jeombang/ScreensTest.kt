@@ -196,6 +196,21 @@ class ScreensTest {
         rule.onNodeWithText("풀이 듣기").assertExists()
     }
 
+    /** 좁은 폰에서도 카드 세 장이 같은 크기로 다 보이고 결과 숫자가 잘리지 않는다. */
+    private fun narrow(tag: String) {
+        fun pick(n: Int) = rule.onNodeWithContentDescription("엎어진 카드 $n").performClick()
+        shot("${tag}_home")
+        tap("타로"); tap("연애 세 장"); pick(1); pick(4); pick(6); shot("${tag}_open")
+        button("풀이 듣기"); button("독하게 말해 주시오"); shot("${tag}_tarot")
+        val sizes = rule.onAllNodesWithTag("card").fetchSemanticsNodes().map { it.size }
+        assertEquals(3, sizes.size); assertTrue(sizes.toString(), sizes.maxOf { it.width } - sizes.minOf { it.width } <= 1)
+        tap("다른 점 보기"); tap("치명도")
+        listOf("년" to "1997", "월" to "2", "일" to "11").forEach { (l, v) -> rule.onNode(hasSetTextAction() and hasText(l)).performScrollTo().performTextInput(v) }
+        shot("${tag}_form"); tap("몰라요"); button("치명도 보기"); shot("${tag}_gate"); button("독하게 말해 주시오"); shot("${tag}_charm")
+    }
+    @Test @Config(qualifiers = "ko-w320dp-h640dp-xhdpi") fun narrow320() = narrow("n320")
+    @Test @Config(qualifiers = "ko-w360dp-h740dp-xxhdpi") fun narrow360() = narrow("n360")
+
     @Test fun probeFlow() {
         tap("신기")
         listOf("년" to "1995", "월" to "11", "일" to "3", "시 (0~23)" to "21", "분" to "10").forEach { (l, v) ->
