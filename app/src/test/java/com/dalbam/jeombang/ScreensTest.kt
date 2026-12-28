@@ -164,6 +164,38 @@ class ScreensTest {
         rule.onNode(hasSetTextAction() and hasText("1990")).assertExists()
     }
 
+    @Test fun charmFlow() {
+        fun year(y: String) = rule.onNode(hasSetTextAction() and hasText("년")).performScrollTo().performTextReplacement(y)
+        tap("치명도")
+        year("2015")
+        listOf("월" to "2", "일" to "11").forEach { (l, v) -> rule.onNode(hasSetTextAction() and hasText(l)).performScrollTo().performTextInput(v) }
+        tap("몰라요")
+        button("치명도 보기")
+        rule.onNodeWithText("이건 열아홉은 넘어야 봐 주오. 다른 점을 보시오.").assertExists()
+        year("1997")
+        button("치명도 보기"); button("독하게 말해 주시오")
+        shot("charm")
+        rule.onNodeWithText("밀당은", substring = true).performScrollTo()
+        shot("charm_more")
+        val s = Saju.of(Birth(java.time.LocalDate.of(1997, 2, 11), null, Gender.FEMALE))
+        ShareCard.intent(rule.activity, Probes.read(Probe.CHARM, s), true)
+        File(rule.activity.cacheDir, "share/dalbam.png").copyTo(File("build/screens/card_charm.png"), true)
+    }
+
+    @Test fun tarotFlow() {
+        fun pick(n: Int) = rule.onNodeWithContentDescription("엎어진 카드 $n").performClick()
+        tap("타로"); shot("tarot_ask")
+        tap("연애 세 장"); shot("tarot_back"); pick(2); pick(5); pick(8); shot("tarot_open")
+        button("풀이 듣기"); button("독하게 말해 주시오"); shot("tarot")
+        rule.onNodeWithText("앞으로, ", substring = true).performScrollTo(); shot("tarot_more")
+        tap("다른 점 보기"); tap("타로"); tap("오늘 하루"); pick(3)
+        val model = androidx.lifecycle.ViewModelProvider(rule.activity)[com.dalbam.jeombang.ui.AppModel::class.java]
+        val first = model.deck[model.picked[0]]
+        button("뒤로"); tap("오늘 하루")
+        assertEquals(first, model.deck[model.picked[0]])
+        rule.onNodeWithText("풀이 듣기").assertExists()
+    }
+
     @Test fun probeFlow() {
         tap("신기")
         listOf("년" to "1995", "월" to "11", "일" to "3", "시 (0~23)" to "21", "분" to "10").forEach { (l, v) ->

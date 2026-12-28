@@ -156,6 +156,49 @@ class CoreTest {
         assertTrue(!Naming.validSurname("Kim") && !Naming.validSurname("ㄱ") && Naming.validSurname("남궁"))
     }
 
+    /** 순위표가 실제 표본에서 나온 값인지 다시 셈해 본다. */
+    @Test fun charmRankIsReal() {
+        val birth = LocalDate.of(1950, 1, 1); val days = 58 * 365L
+        fun table(hour: Boolean): List<Int> {
+            val v = (0 until 12000).map { i -> Charm.score(Saju.of(Birth(birth.plusDays(i * 7919L % days), if (hour) LocalTime.of(i * 7 % 24, 15) else null, Gender.entries[i % 2]))).value }
+            return (0..v.max()).map { c -> Math.round(v.count { it >= c } * 100.0 / v.size).toInt() }
+        }
+        val a = table(true); val b = table(false)
+        println("RANKA " + a.joinToString()); println("RANKB " + b.joinToString())
+        listOf(a to Charm.withHour, b to Charm.withoutHour).forEach { (real, kept) ->
+            assertEquals(real, kept.toList())
+        }
+        val people = (0 until 3000).map { saju -> Saju.of(Birth(LocalDate.of(1961, 3, 1).plusDays(saju * 5L), LocalTime.of(saju * 5 % 24, 15), Gender.entries[saju % 2])) }
+        val share = (0..3).map { t -> people.count { Charm.tier(Charm.top(it)) == t } * 100 / people.size }
+        println("CHARM $share"); assertTrue(share.toString(), share.all { it >= 4 })
+        assertTrue(Charm.allowed(LocalDate.of(2008, 12, 31), LocalDate.of(2027, 1, 1)) && !Charm.allowed(LocalDate.of(2009, 1, 1), LocalDate.of(2027, 1, 1)))
+    }
+
+    @Test fun tarotDeck() {
+        assertEquals(22, Tarot.cards.size)
+        val faces = Tarot.cards.flatMap { listOf(it.up, it.down) }
+        assertEquals(44, faces.map { it.sharp }.toSet().size); assertEquals(44, faces.map { it.body }.toSet().size); assertEquals(44, faces.map { it.heart }.toSet().size)
+        assertTrue(faces.all { it.lean in -2..2 && it.body.endsWith("요.") && it.heart.endsWith("요.") })
+        println("TAROT lean " + (-2..2).map { l -> faces.count { it.lean == l } })
+        val seen = mutableSetOf<Drawn>()
+        repeat(3000) { i ->
+            val d = Tarot.shuffle(kotlin.random.Random(i)); assertEquals(Tarot.SPREAD, d.map { it.number }.toSet().size); seen += d
+            Ask.entries.forEach { a -> assertEquals(a.seats.size, Tarot.read(a, d.take(a.seats.size)).cards.size) }
+        }
+        assertEquals(44, seen.size)
+    }
+
+    /** 풀이는 화면을 멈추지 않을 만큼 빨라야 한다. */
+    @Test fun readingsAreFast() {
+        val now = LocalDate.of(2026, 12, 28)
+        val people = (0 until 200).map { Birth(LocalDate.of(1970, 1, 1).plusDays(it * 70L), LocalTime.of(9, 10), Gender.FEMALE) }
+        people.take(50).forEach { b -> Saju.of(b).let { YearReading.read(it, Concern.MONEY, now); Fates.read(it, now) } }
+        fun ms(f: (Birth) -> Unit) = System.nanoTime().let { t -> people.forEach(f); (System.nanoTime() - t) / 1e6 / people.size }
+        val speed = mapOf("사주" to ms { SajuReading.read(Saju.of(it), Concern.MONEY) }, "신년운세" to ms { YearReading.read(Saju.of(it), Concern.MONEY, now) },
+            "진짜 인연" to ms { Fates.read(Saju.of(it), now) }, "치명도" to ms { Charm.read(Saju.of(it)) }, "이름" to ms { Naming.read(Saju.of(it), "김") })
+        println("SPEED ms $speed"); assertTrue(speed.toString(), speed.values.all { it < 30 })
+    }
+
     @Test fun marksFollowTradition() {
         // 1990-05-15 14:30: 경오 신사 경진 계미. 오년의 도화는 묘, 진일의 도화는 유, 화개는 술과 진
         val s = saju("1990-05-15", "14:30")

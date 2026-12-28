@@ -7,6 +7,7 @@ import java.time.ZoneId
 /** 숫자로 딱 떨어지는 점. 난수를 쓰지 않고 사주 글자에 점수를 매겨 더한다. */
 enum class Probe(val label: String, val about: String, val question: String) {
     FATE("진짜 인연", "진짜와 가짜가 언제 오나 가립니다", "진짜와 가짜를 가려 봅시다.\n언제 태어나셨소?"),
+    CHARM("치명도", "홀리는 매력이 상위 몇 %인지 봅니다", "얼마나 홀리나 봅시다.\n언제 태어나셨소?"),
     SPIRIT("신기", "신기 있나 없나, 몇 퍼센트인지 봅니다", "신기가 있나 봅시다.\n언제 태어나셨소?"),
     REMAINING("남은 이성", "앞으로 만날 인연이 몇 명인지 셉니다", "몇 명 남았나 세어 봅시다.\n언제 태어나셨소?"),
     ROMANCE("연애운", "올해 연애운을 100점 만점으로 매깁니다", "올해 연애, 점수를 매기겠소.\n언제 태어나셨소?"),
@@ -102,6 +103,7 @@ object Probes {
     )
 
     fun read(probe: Probe, s: Saju, now: LocalDate = LocalDate.now()): Reading {
+        if (probe == Probe.CHARM) return Charm.read(s)
         if (probe == Probe.FATE) return Fates.read(s, now)
         val (score, line) = when (probe) {
             Probe.SPIRIT -> spirit(s).let { it to spiritLines[tier(it.value, 25, 45, 65)] }

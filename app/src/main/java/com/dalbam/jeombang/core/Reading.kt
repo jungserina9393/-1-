@@ -15,7 +15,8 @@ data class Section(val title: String, val body: String, val sting: String? = nul
  * @param figure 숫자 점의 결과값. 예: 64%
  */
 data class Reading(val name: String, val verdict: String, val sharp: String, val sections: List<Section>, val figure: String? = null, val months: List<YearMonthLuck> = emptyList(),
-    val figureLabel: String = "내 $name", val note: String = Probes.DISCLAIMER) {
+    val figureLabel: String = "내 $name", val note: String = Probes.DISCLAIMER,
+    val cards: List<Drawn> = emptyList()) {
     fun headline(harsh: Boolean) = if (harsh) sharp else verdict
 
     fun shareText(harsh: Boolean) = buildString {

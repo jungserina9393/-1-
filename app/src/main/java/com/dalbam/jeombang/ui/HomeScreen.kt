@@ -43,6 +43,7 @@ fun HomeScreen(newYear: () -> Unit, naming: () -> Unit, open: (Screen, Probe?) -
     )
     val year = YearLuck.target(LocalDate.now())
     Method("신년운세", "${year}년 ${Saju.yearPillar(year).ko}년, 열두 달을 짚습니다", newYear)
+    Method("타로", "카드를 직접 뒤집어 물어봅니다") { open(Screen.TAROT, null) }
     Probe.entries.forEach { p -> Method(p.label, p.about) { open(Screen.SAJU, p) } }
     Text(
         "제대로 보려면", Modifier.padding(start = 24.dp, top = 28.dp, bottom = 12.dp),

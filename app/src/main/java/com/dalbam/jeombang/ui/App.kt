@@ -16,9 +16,9 @@ import com.dalbam.jeombang.core.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class Screen { HOME, SAJU, FACE, PALM, GATE, RESULT, ABOUT }
+enum class Screen { HOME, SAJU, TAROT, FACE, PALM, GATE, RESULT, ABOUT }
 
-/** 폰에 저장하는 것은 사주 입력값뿐이다. 사진은 저장하지 않는다. */
+/** 폰에 저장하는 것은 사주 입력값과 오늘 뽑은 타로 한 장뿐이다. 사진은 저장하지 않는다. */
 data class SajuForm(
     val year: String = "", val month: String = "", val day: String = "",
     val lunar: Boolean = false, val leap: Boolean = false,
@@ -64,6 +64,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** 이름을 짓는 중인지. 남의 생일을 적는 일이 많아 저장된 내 사주를 쓰지도 덮지도 않는다. */
     var naming by mutableStateOf(false)
     var surname by mutableStateOf("")
+    var ask by mutableStateOf<Ask?>(null)
+    var deck by mutableStateOf(listOf<Drawn>())
+    /** 뽑은 순서대로 deck의 자리 번호. */
+    var picked by mutableStateOf(listOf<Int>())
+    private val tarotPrefs = app.getSharedPreferences("tarot", Context.MODE_PRIVATE)
     var harsh by mutableStateOf(true)
     var saju by mutableStateOf<Saju?>(null)
     private var from = Screen.HOME
@@ -75,12 +80,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         this.naming = naming
         photo = null; faceError = null; formError = null
         palm = emptyMap(); palmStep = -1
+        ask = null; picked = emptyList()
         screen = s
     }
 
     fun back() {
         when {
             screen == Screen.PALM && palmStep >= 0 -> palmStep--
+            screen == Screen.TAROT && ask != null -> { ask = null; picked = emptyList() }
             screen == Screen.GATE || screen == Screen.RESULT -> { screen = from; if (from == Screen.PALM) palmStep = PalmLine.entries.lastIndex }
             else -> { job?.cancel(); scanning = false; photo = null; screen = Screen.HOME }
         }
@@ -97,6 +104,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun readSaju() {
         if (naming && !Naming.validSurname(surname.trim())) { formError = "성을 한글로 한두 글자 적어 주시오."; return }
         form.birth().onSuccess {
+            if (probe == Probe.CHARM && !Charm.allowed(it.date)) { formError = "이건 열아홉은 넘어야 봐 주오. 다른 점을 보시오."; return }
             formError = null
             if (!naming) saveForm()
             val s = Saju.of(it)
@@ -144,7 +152,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (palmStep < PalmLine.entries.lastIndex) palmStep++ else show(PalmReading.read(palm, concern))
     }
 
+    /** 오늘의 카드는 하루에 한 장이라, 이미 뽑았으면 그 카드를 다시 보여 준다. */
+    fun askTarot(a: Ask) {
+        val today = java.time.LocalDate.now().toString()
+        val kept = if (a == Ask.TODAY && tarotPrefs.getString("day", null) == today) Drawn(tarotPrefs.getInt("card", 0), tarotPrefs.getBoolean("reversed", false)) else null
+        deck = Tarot.shuffle().filter { it.number != kept?.number }.take(Tarot.SPREAD - if (kept == null) 0 else 1).let { if (kept == null) it else listOf(kept) + it }
+        picked = if (kept == null) emptyList() else listOf(0)
+        ask = a
+    }
+
+    fun pickCard(i: Int) {
+        val a = ask ?: return
+        if (i in picked || picked.size >= a.seats.size) return
+        picked = picked + i
+        if (a == Ask.TODAY) tarotPrefs.edit().putString("day", java.time.LocalDate.now().toString())
+            .putInt("card", deck[i].number).putBoolean("reversed", deck[i].reversed).apply()
+    }
+
+    fun readTarot() { ask?.let { show(Tarot.read(it, picked.map(deck::get))) } }
+
     fun forget() {
+        tarotPrefs.edit().clear().apply()
         prefs.edit().clear().apply()
         form = SajuForm()
         Photos.clear(getApplication())
@@ -171,6 +199,7 @@ fun App(m: AppModel = viewModel()) {
         when (it) {
             Screen.HOME -> HomeScreen({ m.open(Screen.SAJU, newYear = true) }, { m.open(Screen.SAJU, naming = true) }) { s, p -> m.open(s, p) }
             Screen.SAJU -> SajuScreen(m)
+            Screen.TAROT -> TarotScreen(m)
             Screen.FACE -> FaceScreen(m)
             Screen.PALM -> PalmScreen(m)
             Screen.GATE -> GateScreen(m::back, m::tell)

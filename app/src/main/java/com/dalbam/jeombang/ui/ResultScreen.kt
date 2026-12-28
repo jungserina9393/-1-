@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dalbam.jeombang.ShareCard
 import com.dalbam.jeombang.core.AiQuestion
+import com.dalbam.jeombang.core.Charm
 import com.dalbam.jeombang.core.Element
 import com.dalbam.jeombang.core.Pillar
 import com.dalbam.jeombang.core.Probe
@@ -42,6 +43,9 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly:
             Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth().background(Ink.Paper)
                 .padding(8.dp).border(2.dp, Ink.Cinnabar).padding(horizontal = 20.dp, vertical = 28.dp),
         ) {
+            if (r.cards.isNotEmpty()) Row(Modifier.padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                r.cards.forEach { Box(Modifier.width(88.dp).aspectRatio(0.6f).background(Ink.Cinnabar).padding(2.dp)) { CardFront(it) } }
+            }
             r.figure?.let {
                 Text(r.figureLabel, style = MaterialTheme.typography.titleLarge, color = Ink.Base)
                 Text(it, style = MaterialTheme.typography.displayLarge.copy(fontSize = 104.sp, lineHeight = 116.sp), color = Ink.Cinnabar)
@@ -82,7 +86,7 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly:
                 Text("여덟 글자와 성별을 채운 질문지를 보냅니다. 생년월일은 넣지 않지만 여덟 글자로 어림할 수는 있습니다. 하는 일과 궁금한 것은 보내기 전에 적어 주세요.",
                     Modifier.padding(top = 8.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
             }
-            if (probe != null) Probe.entries.filter { it != probe }.forEach {
+            if (probe != null) Probe.entries.filter { it != probe && (it != Probe.CHARM || saju == null || Charm.allowed(saju.birth.date)) }.forEach {
                 QuietButton("내 ${it.label}도 보기") { onProbe(it) }
                 Spacer(Modifier.height(10.dp))
             }
