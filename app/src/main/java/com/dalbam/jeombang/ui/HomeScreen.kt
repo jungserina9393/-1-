@@ -1,0 +1,56 @@
+package com.dalbam.jeombang.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.dalbam.jeombang.R
+
+@Composable
+fun HomeScreen(open: (Screen) -> Unit) = Column(
+    Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(rememberScrollState()),
+) {
+    Text(
+        "달밤 점방", Modifier.padding(start = 24.dp, top = 28.dp).semantics { heading() },
+        style = MaterialTheme.typography.displayLarge, color = Ink.Text,
+    )
+    // GPT로 만든 그림으로 바꾸려면 drawable의 teller.xml을 지우고 teller.png를 넣는다.
+    Image(
+        painterResource(R.drawable.teller), null,
+        Modifier.fillMaxWidth().padding(top = 8.dp).aspectRatio(360f / 384f),
+        contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
+    )
+    Text(
+        "무엇으로 봐 드릴까", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+        style = MaterialTheme.typography.headlineMedium, color = Ink.Text,
+    )
+    Method("사주", "태어난 때로 타고난 바탕과 올해 운을 봅니다") { open(Screen.SAJU) }
+    Method("관상", "사진 한 장으로 얼굴의 생김을 봅니다") { open(Screen.FACE) }
+    Method("손금", "손바닥 줄을 하나씩 짚어 봅니다") { open(Screen.PALM) }
+    TextAction("앱 정보와 개인정보", { open(Screen.ABOUT) }, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 16.dp))
+}
+
+@Composable
+private fun Method(name: String, about: String, onClick: () -> Unit) {
+    Box(Modifier.padding(horizontal = 24.dp)) { Rule() }
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(name, Modifier.widthIn(min = 76.dp), style = MaterialTheme.typography.headlineMedium, color = Ink.Paper)
+        Text(about, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
+    }
+}

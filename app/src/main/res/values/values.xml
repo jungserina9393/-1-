@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">달밤 점방</string>
+    <color name="ink">#12211F</color>
+    <color name="icon_bg">#1D3833</color>
+    <style name="Theme.Dalbam" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+    </style>
+</resources>

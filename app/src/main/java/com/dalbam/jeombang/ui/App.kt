@@ -1,0 +1,160 @@
+package com.dalbam.jeombang.ui
+
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.*
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dalbam.jeombang.FaceResult
+import com.dalbam.jeombang.FaceScan
+import com.dalbam.jeombang.Photos
+import com.dalbam.jeombang.core.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+enum class Screen { HOME, SAJU, FACE, PALM, RESULT, ABOUT }
+
+/** 폰에 저장하는 것은 사주 입력값뿐이다. 사진은 저장하지 않는다. */
+data class SajuForm(
+    val year: String = "", val month: String = "", val day: String = "",
+    val lunar: Boolean = false, val leap: Boolean = false,
+    val timeUnknown: Boolean = false, val hour: String = "", val minute: String = "",
+    val gender: Gender = Gender.FEMALE,
+) {
+    fun birth(): Result<Birth> = runCatching {
+        val y = year.toIntOrNull(); val m = month.toIntOrNull(); val d = day.toIntOrNull()
+        require(y != null && m != null && d != null) { "태어난 해와 달과 날을 모두 적어 주시오." }
+        require(y in LunarCalendar.MIN_YEAR..LunarCalendar.MAX_YEAR) { "해는 1900년부터 볼 수 있소. 네 자리로 적어 주시오." }
+        val date = if (lunar) LunarCalendar.toSolar(y, m, d, leap)
+        else runCatching { java.time.LocalDate.of(y, m, d) }.getOrNull()
+        requireNotNull(date) { if (lunar) "음력에 없는 날이오. 윤달인지 다시 살펴 주시오." else "달력에 없는 날이오. 다시 살펴 주시오." }
+        require(!date.isAfter(java.time.LocalDate.now())) { "아직 오지 않은 날이오." }
+        val time = if (timeUnknown) null else {
+            val h = hour.toIntOrNull(); val min = if (minute.isEmpty()) 0 else minute.toIntOrNull()
+            require(h != null && h in 0..23 && min != null && min in 0..59) { "시각은 0시부터 23시 59분까지로 적어 주시오. 모르면 '몰라요'를 누르시오." }
+            java.time.LocalTime.of(h, min)
+        }
+        Birth(date, time, gender)
+    }
+}
+
+class AppModel(app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("saju", Context.MODE_PRIVATE)
+
+    var screen by mutableStateOf(Screen.HOME)
+    var concern by mutableStateOf(Concern.OVERALL)
+    private var formState by mutableStateOf(loadForm())
+    var form: SajuForm
+        get() = formState
+        set(v) { formState = v; formError = null }
+    var formError by mutableStateOf<String?>(null)
+    var photo by mutableStateOf<Bitmap?>(null)
+    var scanning by mutableStateOf(false)
+    var faceError by mutableStateOf<String?>(null)
+    var palm by mutableStateOf(mapOf<PalmLine, PalmChoice>())
+    var palmStep by mutableIntStateOf(-1)
+    var reading by mutableStateOf<Reading?>(null)
+    var saju by mutableStateOf<Saju?>(null)
+    private var from = Screen.HOME
+    private var job: Job? = null
+
+    fun open(s: Screen) {
+        photo = null; faceError = null; formError = null
+        palm = emptyMap(); palmStep = -1
+        screen = s
+    }
+
+    fun back() {
+        when {
+            screen == Screen.PALM && palmStep >= 0 -> palmStep--
+            screen == Screen.RESULT -> { screen = from; if (from == Screen.PALM) palmStep = PalmLine.entries.lastIndex }
+            else -> { job?.cancel(); scanning = false; photo = null; screen = Screen.HOME }
+        }
+    }
+
+    fun home() { photo = null; screen = Screen.HOME }
+
+    private fun show(r: Reading, s: Saju? = null) {
+        reading = r; saju = s; from = screen; screen = Screen.RESULT
+    }
+
+    fun readSaju() {
+        form.birth().onSuccess {
+            formError = null
+            saveForm()
+            val s = Saju.of(it)
+            show(SajuReading.read(s, concern), s)
+        }.onFailure { formError = it.message }
+    }
+
+    fun loadPhoto(uri: android.net.Uri) {
+        job?.cancel()
+        faceError = null
+        job = viewModelScope.launch {
+            val b = Photos.load(getApplication(), uri)
+            Photos.clear(getApplication())
+            photo = b
+            if (b == null) faceError = "사진을 열지 못했소. 다른 사진을 골라 주시오."
+        }
+    }
+
+    fun readFace() {
+        val b = photo ?: return
+        if (scanning) return
+        scanning = true
+        faceError = null
+        job = viewModelScope.launch {
+            try {
+                when (val r = FaceScan.scan(b)) {
+                    is FaceResult.Found -> show(FaceReading.read(r.traits, concern))
+                    is FaceResult.Retry -> faceError = r.reason
+                }
+            } finally {
+                scanning = false
+            }
+        }
+    }
+
+    fun pickPalm(c: PalmChoice) {
+        palm = palm + (c.line to c)
+        if (palmStep < PalmLine.entries.lastIndex) palmStep++ else show(PalmReading.read(palm, concern))
+    }
+
+    fun forget() {
+        prefs.edit().clear().apply()
+        form = SajuForm()
+        Photos.clear(getApplication())
+    }
+
+    private fun saveForm() = with(form) {
+        prefs.edit().putString("y", year).putString("m", month).putString("d", day).putBoolean("lunar", lunar)
+            .putBoolean("leap", leap).putBoolean("unknown", timeUnknown).putString("h", hour).putString("min", minute)
+            .putString("gender", gender.name).apply()
+    }
+
+    private fun loadForm(): SajuForm {
+        fun s(k: String) = prefs.getString(k, "").orEmpty()
+        return SajuForm(s("y"), s("m"), s("d"), prefs.getBoolean("lunar", false), prefs.getBoolean("leap", false),
+            prefs.getBoolean("unknown", false), s("h"), s("min"),
+            Gender.entries.firstOrNull { it.name == s("gender") } ?: Gender.FEMALE)
+    }
+}
+
+@Composable
+fun App(m: AppModel = viewModel()) {
+    BackHandler(m.screen != Screen.HOME, m::back)
+    Crossfade(m.screen, label = "screen") {
+        when (it) {
+            Screen.HOME -> HomeScreen(m::open)
+            Screen.SAJU -> SajuScreen(m)
+            Screen.FACE -> FaceScreen(m)
+            Screen.PALM -> PalmScreen(m)
+            Screen.RESULT -> m.reading?.let { r -> ResultScreen(r, m.saju, m::back, m::home) }
+            Screen.ABOUT -> AboutScreen(m::back, m::forget)
+        }
+    }
+}

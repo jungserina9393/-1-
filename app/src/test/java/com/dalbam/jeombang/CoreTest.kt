@@ -1,0 +1,121 @@
+package com.dalbam.jeombang
+
+import com.dalbam.jeombang.core.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+class CoreTest {
+    private fun saju(date: String, time: String?, g: Gender = Gender.MALE) =
+        Saju.of(Birth(LocalDate.parse(date), time?.let(LocalTime::parse), g))
+
+    /** terms.csv는 PyEphem(VSOP87)으로 따로 계산한 값. */
+    @Test fun solarTermsMatchEphemeris() {
+        val lines = javaClass.getResource("/terms.csv")!!.readText().trim().lines()
+        assertEquals(48, lines.size)
+        lines.forEach { line ->
+            val (deg, at) = line.split(",")
+            val expected = Instant.parse(at)
+            val got = SolarTerms.crossing(deg.toDouble(), expected.plusSeconds(86400 * 3))
+            val gap = Duration.between(expected, got).abs().seconds
+            assertTrue("$line 차이 ${gap}초", gap < 120)
+        }
+    }
+
+    @Test fun lunarNewYears() {
+        mapOf(1984 to "1984-02-02", 1985 to "1985-02-20", 1997 to "1997-02-08", 2000 to "2000-02-05", 2023 to "2023-01-22",
+            2024 to "2024-02-10", 2025 to "2025-01-29", 2026 to "2026-02-17", 2027 to "2027-02-07").forEach { (y, d) ->
+            assertEquals(LocalDate.parse(d), LunarCalendar.toSolar(y, 1, 1, false))
+        }
+        assertEquals(LocalDate.parse("2023-03-22"), LunarCalendar.toSolar(2023, 2, 1, true))
+        assertNull(LunarCalendar.toSolar(2024, 2, 1, true))
+        assertNull(LunarCalendar.toSolar(1899, 1, 1, false))
+    }
+
+    @Test fun knownPillars() {
+        val s = saju("2000-01-01", "12:00")
+        assertEquals("기묘 병자 무오 무오", s.pillars.joinToString(" ") { it.ko })
+        assertEquals("갑자", Saju.yearPillar(1984).ko)
+        assertEquals("병오", Saju.yearPillar(2026).ko)
+    }
+
+    @Test fun yearAndMonthTurnAtIpchun() {
+        // 2024년 입춘 2월 4일 17:27 KST
+        val before = saju("2024-02-04", "17:20")
+        val after = saju("2024-02-04", "17:35")
+        assertEquals("계묘 을축", "${before.year.ko} ${before.month.ko}")
+        assertEquals("갑진 병인", "${after.year.ko} ${after.month.ko}")
+    }
+
+    @Test fun hourUsesKoreanSolarTime() {
+        assertEquals("오", saju("2000-01-01", "11:31").hour!!.ko.drop(1))
+        assertEquals("사", saju("2000-01-01", "11:29").hour!!.ko.drop(1))
+        // 서머타임(1988년)에는 한 시간이 더 밀린다.
+        assertEquals("사", saju("1988-07-01", "12:20").hour!!.ko.drop(1))
+        // 자시부터 다음 날
+        assertEquals(saju("2000-01-02", "12:00").day, saju("2000-01-01", "23:40").day)
+        assertEquals(saju("2000-01-01", "12:00").day, saju("2000-01-01", "23:20").day)
+        assertEquals(saju("2000-01-02", "12:00").day, saju("2000-01-02", "00:10").day)
+        assertNull(saju("2000-01-01", null).hour)
+    }
+
+    @Test fun luckDirection() {
+        val m = saju("1984-06-15", "10:00", Gender.MALE)
+        val f = saju("1984-06-15", "10:00", Gender.FEMALE)
+        assertEquals(m.month.plus(1), m.luck[0].pillar)
+        assertEquals(f.month.plus(-1), f.luck[0].pillar)
+        assertTrue(m.luck[0].startAge + f.luck[0].startAge in 9..12)
+    }
+
+    /** 1900~2049년 아무 날이나 계산이 되고, 빈 풀이가 없다. */
+    @Test fun everyBirthReads() {
+        var d = LocalDate.of(1900, 1, 31)
+        var i = 0
+        while (d.year < 2050) {
+            val s = Saju.of(Birth(d, if (i % 5 == 0) null else LocalTime.of(i % 24, i * 7 % 60), Gender.entries[i % 2]))
+            assertEquals(s.pillars.size * 2, s.counts.values.sum())
+            s.pillars.forEach { assertEquals(it.stem % 2, it.branch % 2) }
+            Concern.entries.forEach { c ->
+                val r = SajuReading.read(s, c, LocalDate.of(2026, 12, 28))
+                assertEquals(9, r.sections.size)
+                assertTrue(r.sections.all { it.body.isNotBlank() })
+            }
+            d = d.plusDays(37); i++
+        }
+    }
+
+    @Test fun palmAndFaceRead() {
+        PalmLine.entries.forEach { assertTrue(PalmReading.choices(it).size >= 3) }
+        val picks = PalmLine.entries.associateWith { PalmReading.choices(it).first() }
+        Concern.entries.forEach { assertEquals(5, PalmReading.read(picks, it).sections.size) }
+        assertEquals("감정선으로 본 연애", PalmReading.read(picks, Concern.LOVE).sections[0].title)
+    }
+
+    @Test fun tiltedFaceMeasuresTheSame() {
+        fun rot(c: FaceContours, deg: Double): FaceContours {
+            val r = Math.toRadians(deg); val cs = Math.cos(r).toFloat(); val sn = Math.sin(r).toFloat()
+            fun f(l: List<Pt>) = l.map { Pt(it.x * cs - it.y * sn + 500, it.x * sn + it.y * cs + 500) }
+            return FaceContours(f(c.face), c.brows.map(::f), c.eyes.map(::f), f(c.noseBottom), f(c.upperLip), f(c.lowerLip))
+        }
+        fun oval(cx: Float, cy: Float, w: Float, h: Float, n: Int = 72) = List(n) {
+            val a = 2 * Math.PI * it / n; Pt(cx + (w / 2 * Math.sin(a)).toFloat(), cy - (h / 2 * Math.cos(a)).toFloat())
+        }
+        val c = FaceContours(oval(0f, 0f, 200f, 270f), listOf(oval(-45f, -60f, 50f, 6f), oval(45f, -60f, 50f, 6f)),
+            listOf(oval(-45f, -35f, 40f, 14f), oval(45f, -35f, 40f, 14f)), listOf(Pt(-24f, 30f), Pt(0f, 34f), Pt(24f, 30f)),
+            oval(0f, 66f, 70f, 12f), oval(0f, 74f, 60f, 14f))
+        val a = FaceMetrics.of(rot(c, 0.0))!!
+        val b = FaceMetrics.of(rot(c, 12.0))!!
+        assertEquals(a.lengthRatio, b.lengthRatio, .02f)
+        assertEquals(a.jawRatio, b.jawRatio, .02f)
+        assertEquals(a.noseWidth, b.noseWidth, .01f)
+        assertEquals(1.35f, a.lengthRatio, .01f)
+        assertEquals(1f, a.upper + a.middle + a.lower, .001f)
+        assertEquals(FaceTraits.of(a), FaceTraits.of(b))
+        assertNull(FaceMetrics.of(c.copy(noseBottom = emptyList())))
+    }
+}
