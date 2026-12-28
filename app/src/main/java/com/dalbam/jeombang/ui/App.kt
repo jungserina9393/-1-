@@ -61,13 +61,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var probe by mutableStateOf<Probe?>(null)
     /** 신년운세를 보는 중인지. */
     var yearly by mutableStateOf(false)
+    /** 이름을 짓는 중인지. 남의 생일을 적는 일이 많아 저장된 내 사주를 쓰지도 덮지도 않는다. */
+    var naming by mutableStateOf(false)
+    var surname by mutableStateOf("")
     var harsh by mutableStateOf(true)
     var saju by mutableStateOf<Saju?>(null)
     private var from = Screen.HOME
     private var job: Job? = null
 
-    fun open(s: Screen, p: Probe? = null, newYear: Boolean = false) {
+    fun open(s: Screen, p: Probe? = null, newYear: Boolean = false, naming: Boolean = false) {
         probe = p; yearly = newYear
+        if (naming) { form = SajuForm(); surname = "" } else if (this.naming) form = loadForm()
+        this.naming = naming
         photo = null; faceError = null; formError = null
         palm = emptyMap(); palmStep = -1
         screen = s
@@ -90,11 +95,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun readSaju() {
+        if (naming && !Naming.validSurname(surname.trim())) { formError = "성을 한글로 한두 글자 적어 주시오."; return }
         form.birth().onSuccess {
             formError = null
-            saveForm()
+            if (!naming) saveForm()
             val s = Saju.of(it)
-            show(probe?.let { p -> Probes.read(p, s) } ?: if (yearly) YearReading.read(s, concern) else SajuReading.read(s, concern), s)
+            show(if (naming) Naming.read(s, surname.trim()) else probe?.let { p -> Probes.read(p, s) } ?: if (yearly) YearReading.read(s, concern) else SajuReading.read(s, concern), s)
         }.onFailure { formError = it.message }
     }
 
@@ -163,7 +169,7 @@ fun App(m: AppModel = viewModel()) {
     BackHandler(m.screen != Screen.HOME, m::back)
     Crossfade(m.screen, label = "screen") {
         when (it) {
-            Screen.HOME -> HomeScreen({ m.open(Screen.SAJU, newYear = true) }) { s, p -> m.open(s, p) }
+            Screen.HOME -> HomeScreen({ m.open(Screen.SAJU, newYear = true) }, { m.open(Screen.SAJU, naming = true) }) { s, p -> m.open(s, p) }
             Screen.SAJU -> SajuScreen(m)
             Screen.FACE -> FaceScreen(m)
             Screen.PALM -> PalmScreen(m)

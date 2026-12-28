@@ -135,6 +135,27 @@ class CoreTest {
         assertTrue(heads.toString(), heads.size >= 12 && heads.values.all { it < 300 })
     }
 
+    @Test fun namesFitTheSaju() {
+        assertEquals(listOf(Element.WOOD, Element.FIRE, Element.EARTH, Element.METAL, Element.WATER), "김나이서박".map(Naming::sound))
+        val sur = "김 이 박 최 정 강 조 윤 장 임 한 오 서 신 권 황 안 송 전 홍 유 고 문 양 손 배 백 허 남 심 노 하 곽 성 차 주 우 구 나 민 진 지 엄 채 원 천 방 공 변 여 추 도 소 석 선 설 마 길 연 위 표 명 기 반 왕 금 옥 육 인 맹 제 모 탁 국 어 은 편 용 남궁 황보 제갈 선우".split(" ")
+        val seen = mutableMapOf<Element, MutableSet<String>>()
+        (0 until 300).forEach { i ->
+            val s = Saju.of(Birth(LocalDate.of(1990, 1, 1).plusDays(i * 43L), if (i % 5 == 0) null else LocalTime.of(i * 7 % 24, 10), Gender.entries[i % 2]))
+            sur.forEach { f ->
+                val n = Naming.pick(s, f)
+                assertEquals("$f $n", 5, n.toSet().size)
+                assertTrue(n.all { it.length == 2 && it.any { c -> Naming.sound(c) == s.helper } && it[0] != f.last() })
+                seen.getOrPut(s.helper) { mutableSetOf() } += n
+            }
+            assertEquals(Naming.read(s, "김"), Naming.read(s, "김"))
+        }
+        seen.forEach { (e, n) -> println("NAMES ${e.ko} ${n.size} $n") }
+        println("FULL " + listOf("김", "이", "박", "최", "정", "강", "조", "안", "고", "변").joinToString { f -> (0..5).flatMap { i ->
+            Naming.pick(Saju.of(Birth(LocalDate.of(2026, 1 + i * 2, 11), LocalTime.of(9, 10), Gender.entries[i % 2])), f).take(3).map { f + it } }.toString() })
+        assertTrue(seen.size == 5 && seen.values.all { it.size >= 12 })
+        assertTrue(!Naming.validSurname("Kim") && !Naming.validSurname("ㄱ") && Naming.validSurname("남궁"))
+    }
+
     @Test fun marksFollowTradition() {
         // 1990-05-15 14:30: 경오 신사 경진 계미. 오년의 도화는 묘, 진일의 도화는 유, 화개는 술과 진
         val s = saju("1990-05-15", "14:30")

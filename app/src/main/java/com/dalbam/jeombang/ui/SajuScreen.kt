@@ -22,10 +22,20 @@ import com.dalbam.jeombang.core.Gender
 @Composable
 fun SajuScreen(m: AppModel) {
     val f = m.form
-    Page(m.probe?.question ?: if (m.yearly) "새해에 누가 찾아오나 봅시다.\n언제 태어나셨소?" else "언제 태어나셨소?", m::back, footer = {
+    Page(if (m.naming) "이름을 지어 봅시다.\n누구의 이름이오?" else m.probe?.question ?: if (m.yearly) "새해에 누가 찾아오나 봅시다.\n언제 태어나셨소?" else "언제 태어나셨소?", m::back, footer = {
         m.formError?.let { ErrorText(it) }
-        MainButton(m.probe?.let { "${it.label} 보기" } ?: if (m.yearly) "신년운세 보기" else "사주 보기", onClick = m::readSaju)
+        MainButton(if (m.naming) "이름 보기" else m.probe?.let { "${it.label} 보기" } ?: if (m.yearly) "신년운세 보기" else "사주 보기", onClick = m::readSaju)
     }) {
+        if (m.naming) {
+            OutlinedTextField(
+                m.surname, { if (it.length <= 4) { m.surname = it; m.formError = null } }, Modifier.fillMaxWidth(),
+                label = { Text("성", style = MaterialTheme.typography.bodyMedium) }, singleLine = true,
+                textStyle = MaterialTheme.typography.titleLarge.copy(color = Ink.Text),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Ink.Outline, unfocusedLabelColor = Ink.Sub),
+            )
+            Label("이름 주인이 태어난 날")
+        }
         Choices(listOf(0, 1, 2), if (!f.lunar) 0 else if (f.leap) 2 else 1,
             { listOf("양력", "음력", "음력 윤달")[it] }) { m.form = f.copy(lunar = it > 0, leap = it == 2) }
         Spacer(Modifier.height(16.dp))
@@ -43,10 +53,10 @@ fun SajuScreen(m: AppModel) {
                 NumberField(f.minute, "분", 2, Modifier.weight(1f), last = true) { m.form = f.copy(minute = it) }
             }
         }
-        Label("성별 (대운과 인연 글자를 정합니다)")
+        Label(if (m.naming) "성별" else "성별 (대운과 인연 글자를 정합니다)")
         Choices(listOf(Gender.FEMALE, Gender.MALE), f.gender, { if (it == Gender.FEMALE) "여성" else "남성" }) { m.form = f.copy(gender = it) }
-        if (m.probe == null) ConcernPicker(m.concern) { m.concern = it }
-        Text("적은 내용은 이 폰에만 저장됩니다.", Modifier.padding(top = 24.dp),
+        if (m.probe == null && !m.naming) ConcernPicker(m.concern) { m.concern = it }
+        Text(if (m.naming) "여기 적은 내용은 저장하지 않습니다." else "적은 내용은 이 폰에만 저장됩니다.", Modifier.padding(top = 24.dp),
             style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
     }
 }

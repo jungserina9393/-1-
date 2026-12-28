@@ -22,6 +22,11 @@ import java.io.File
 class ScreensTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
+    /** 저장된 사주가 다음 테스트로 넘어가지 않게 비운다. 모델은 첫 테스트의 앱 객체를 계속 쓰므로 모델을 통해 지운다. */
+    @org.junit.After fun forget() {
+        rule.runOnUiThread { androidx.lifecycle.ViewModelProvider(rule.activity)[com.dalbam.jeombang.ui.AppModel::class.java].forget() }
+    }
+
     private fun shot(name: String) {
         rule.waitForIdle()
         rule.runOnUiThread {
@@ -136,6 +141,27 @@ class ScreensTest {
         val s = Saju.of(Birth(java.time.LocalDate.of(1997, 2, 11), null, Gender.FEMALE))
         ShareCard.intent(rule.activity, Probes.read(Probe.FATE, s), true)
         File(rule.activity.cacheDir, "share/dalbam.png").copyTo(File("build/screens/card_fate.png"), true)
+    }
+
+    @Test fun namingFlow() {
+        fun fill(vararg v: Pair<String, String>) = v.forEach { (l, t) -> rule.onNode(hasSetTextAction() and hasText(l)).performScrollTo().performTextInput(t) }
+        tap("사주")
+        fill("년" to "1990", "월" to "5", "일" to "15"); tap("몰라요"); button("사주 보기"); button("뒤로"); button("뒤로")
+        tap("이름 추천")
+        button("이름 보기")
+        rule.onNodeWithText("성을 한글로 한두 글자 적어 주시오.").assertExists()
+        fill("성" to "김", "년" to "2026", "월" to "11", "일" to "20"); tap("몰라요")
+        shot("name_form")
+        button("이름 보기"); button("독하게 말해 주시오")
+        shot("name")
+        rule.onNodeWithText("이 소리를 고른 까닭").performScrollTo()
+        shot("name_more")
+        val s = Saju.of(Birth(java.time.LocalDate.of(2026, 11, 20), null, Gender.FEMALE))
+        ShareCard.intent(rule.activity, Naming.read(s, "김"), true)
+        File(rule.activity.cacheDir, "share/dalbam.png").copyTo(File("build/screens/card_name.png"), true)
+        // 아기 생일을 적어도 저장된 내 사주는 그대로다
+        tap("다른 점 보기"); tap("사주")
+        rule.onNode(hasSetTextAction() and hasText("1990")).assertExists()
     }
 
     @Test fun probeFlow() {

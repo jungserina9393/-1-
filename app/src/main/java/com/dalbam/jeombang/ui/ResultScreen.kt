@@ -27,7 +27,6 @@ import com.dalbam.jeombang.core.AiQuestion
 import com.dalbam.jeombang.core.Element
 import com.dalbam.jeombang.core.Pillar
 import com.dalbam.jeombang.core.Probe
-import com.dalbam.jeombang.core.Probes
 import com.dalbam.jeombang.core.Reading
 import com.dalbam.jeombang.core.Saju
 import com.dalbam.jeombang.core.Tone
@@ -44,9 +43,9 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly:
                 .padding(8.dp).border(2.dp, Ink.Cinnabar).padding(horizontal = 20.dp, vertical = 28.dp),
         ) {
             r.figure?.let {
-                Text("내 ${r.name}", style = MaterialTheme.typography.titleLarge, color = Ink.Base)
+                Text(r.figureLabel, style = MaterialTheme.typography.titleLarge, color = Ink.Base)
                 Text(it, style = MaterialTheme.typography.displayLarge.copy(fontSize = 104.sp, lineHeight = 116.sp), color = Ink.Cinnabar)
-                Text(Probes.DISCLAIMER, Modifier.padding(bottom = 20.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Base)
+                Text(r.note, Modifier.padding(bottom = 20.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Base)
             }
             Text(r.headline(harsh), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge, color = Ink.Cinnabar)
             saju?.let {
@@ -68,7 +67,7 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly:
                     Text("근거: $it", Modifier.padding(bottom = 26.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
                 }
             }
-            if (probe == null && !yearly) saju?.let { LuckRow(it) }
+            if (r.figure == null && !yearly) saju?.let { LuckRow(it) }
             Text("전통 풀이를 바탕으로 한 재미용 점사입니다. 건강, 돈, 법률처럼 중요한 결정은 전문가와 상의하세요.",
                 Modifier.padding(vertical = 20.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
             MainButton(if (harsh) "이 독설 친구에게 보내기" else "친구에게 보내기") {

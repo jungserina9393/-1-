@@ -11,16 +11,18 @@ data class Section(val title: String, val body: String, val sting: String? = nul
 /**
  * @param verdict 부적에 적히는 부드러운 한마디
  * @param sharp 부적에 적히는 독한 한마디
+ * @param note 결과값 밑에 붙는 단서
  * @param figure 숫자 점의 결과값. 예: 64%
  */
-data class Reading(val name: String, val verdict: String, val sharp: String, val sections: List<Section>, val figure: String? = null, val months: List<YearMonthLuck> = emptyList()) {
+data class Reading(val name: String, val verdict: String, val sharp: String, val sections: List<Section>, val figure: String? = null, val months: List<YearMonthLuck> = emptyList(),
+    val figureLabel: String = "내 $name", val note: String = Probes.DISCLAIMER) {
     fun headline(harsh: Boolean) = if (harsh) sharp else verdict
 
     fun shareText(harsh: Boolean) = buildString {
         appendLine("달밤 점방에서 $name 보고 들은 말")
-        figure?.let { appendLine("내 $name $it") }
+        figure?.let { appendLine("$figureLabel $it") }
         appendLine(headline(harsh))
         sections.first().let { append(if (harsh) it.sting ?: it.body else it.body) }
-        if (figure != null) append("\n(${Probes.DISCLAIMER})")
+        if (figure != null) append("\n($note)")
     }
 }

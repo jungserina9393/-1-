@@ -10,7 +10,6 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.FileProvider
-import com.dalbam.jeombang.core.Probes
 import com.dalbam.jeombang.core.Reading
 import java.io.File
 
@@ -39,7 +38,7 @@ object ShareCard {
         }
         fun put(l: StaticLayout, y: Float) = canvas.run { save(); translate(100f, y); l.draw(this); restore() }
 
-        put(block(if (r.figure == null) "${r.name}에서 들은 말" else "내 ${r.name}", 44f, INK, body), 110f)
+        put(block(if (r.figure == null) "${r.name}에서 들은 말" else r.figureLabel, 44f, INK, body), 110f)
         var y = 220f
         r.figure?.let {
             val figure = block(it, 300f, CINNABAR, title)
@@ -49,7 +48,7 @@ object ShareCard {
         val head = block(r.headline(harsh), if (r.figure == null) 122f else 92f, CINNABAR, title)
         put(head, y)
         if (harsh) r.sections.first().sting?.let { put(block(it, 54f, INK, title), y + head.height + 60f) }
-        if (r.figure != null) put(block(Probes.DISCLAIMER, 34f, INK, body), H - 100f - 34f)
+        if (r.figure != null) put(block(r.note, 34f, INK, body), H - 100f - 34f)
         put(block("달밤 점방", 64f, INK, title), if (r.figure == null) H - 190f else H - 230f)
         return bitmap
     }

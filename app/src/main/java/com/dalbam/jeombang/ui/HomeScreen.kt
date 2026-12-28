@@ -24,7 +24,7 @@ import com.dalbam.jeombang.core.YearLuck
 import java.time.LocalDate
 
 @Composable
-fun HomeScreen(newYear: () -> Unit, open: (Screen, Probe?) -> Unit) = Column(
+fun HomeScreen(newYear: () -> Unit, naming: () -> Unit, open: (Screen, Probe?) -> Unit) = Column(
     Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(rememberScrollState()),
 ) {
     Text(
@@ -51,6 +51,7 @@ fun HomeScreen(newYear: () -> Unit, open: (Screen, Probe?) -> Unit) = Column(
     Method("사주", "타고난 버릇과 올해 조심할 것을 짚습니다") { open(Screen.SAJU, null) }
     Method("관상", "사진 한 장으로 숨긴 속마음을 읽습니다") { open(Screen.FACE, null) }
     Method("손금", "손바닥 줄에서 미련과 돈버릇을 찾습니다") { open(Screen.PALM, null) }
+    Method("이름 추천", "사주에 모자란 소리로 고릅니다", naming)
     TextAction("앱 정보와 개인정보", { open(Screen.ABOUT, null) }, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 16.dp))
 }
 
