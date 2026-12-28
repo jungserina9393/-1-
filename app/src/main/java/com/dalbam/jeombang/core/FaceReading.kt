@@ -127,29 +127,29 @@ enum class MouthType(val body: String) {
     NEAT("입매가 단정합니다. 관상에서는 말을 아끼고 한 사람에게 진심을 다한다고 봅니다. 천천히 가까워져 오래 갑니다. 말하지 않아도 알겠지 싶은 마음은 꼭 말로 전하세요."),
 }
 
-/** 기준값은 이 앱이 풀이를 나누려고 정한 것이며, 의학이나 통계에 근거한 수치가 아니다. */
+/** 기준값은 ML Kit이 정면 사진에서 잰 값의 가운데쯤에 맞춰 이 앱이 정한 것이며, 의학이나 통계에 근거한 수치가 아니다. */
 data class FaceTraits(
     val shape: FaceShape, val zone: Zone, val eye: EyeType, val gap: GapType, val nose: NoseType, val mouth: MouthType,
 ) {
     companion object {
         fun of(m: FaceMetrics) = FaceTraits(
             shape = when {
-                m.lengthRatio > 1.42f -> FaceShape.LONG
-                m.jawRatio < 0.74f -> FaceShape.TAPERED
-                m.jawRatio > 0.84f -> if (m.lengthRatio < 1.24f) FaceShape.ROUND else FaceShape.SQUARE
-                m.lengthRatio < 1.2f -> FaceShape.ROUND
+                m.lengthRatio > 1.32f -> FaceShape.LONG
+                m.jawRatio < 0.80f -> FaceShape.TAPERED
+                m.jawRatio > 0.89f -> if (m.lengthRatio < 1.20f) FaceShape.ROUND else FaceShape.SQUARE
+                m.lengthRatio < 1.15f -> FaceShape.ROUND
                 else -> FaceShape.BALANCED
             },
             zone = run {
                 val offsets = listOf(
-                    Zone.UPPER to m.upper - 0.24f, Zone.MIDDLE to m.middle - 0.40f, Zone.LOWER to m.lower - 0.36f,
+                    Zone.UPPER to m.upper - 0.215f, Zone.MIDDLE to m.middle - 0.39f, Zone.LOWER to m.lower - 0.395f,
                 )
-                offsets.maxBy { it.second }.takeIf { it.second > 0.02f }?.first ?: Zone.EVEN
+                offsets.maxBy { it.second }.takeIf { it.second > 0.015f }?.first ?: Zone.EVEN
             },
-            eye = if (m.eyeOpen > 0.42f) EyeType.WIDE else if (m.eyeOpen < 0.28f) EyeType.LONG else EyeType.CALM,
-            gap = if (m.eyeGap > 1.5f) GapType.WIDE else if (m.eyeGap < 1.2f) GapType.CLOSE else GapType.EVEN,
-            nose = if (m.noseWidth > 0.27f) NoseType.BROAD else if (m.noseWidth < 0.21f) NoseType.SLIM else NoseType.EVEN,
-            mouth = if (m.lipFullness > 0.42f) MouthType.FULL else if (m.mouthWidth > 0.40f) MouthType.WIDE else MouthType.NEAT,
+            eye = if (m.eyeOpen > 0.36f) EyeType.WIDE else if (m.eyeOpen < 0.25f) EyeType.LONG else EyeType.CALM,
+            gap = if (m.eyeGap > 1.4f) GapType.WIDE else if (m.eyeGap < 1.2f) GapType.CLOSE else GapType.EVEN,
+            nose = if (m.noseWidth > 0.27f) NoseType.BROAD else if (m.noseWidth < 0.225f) NoseType.SLIM else NoseType.EVEN,
+            mouth = if (m.lipFullness > 0.42f) MouthType.FULL else if (m.mouthWidth > 0.42f) MouthType.WIDE else MouthType.NEAT,
         )
     }
 }
