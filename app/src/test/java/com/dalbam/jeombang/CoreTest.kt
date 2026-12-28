@@ -115,6 +115,26 @@ class CoreTest {
         assertEquals(1, Probes.remaining(saju("1930-01-10", null), now).value)
     }
 
+    /** 진짜 인연은 앞날의 좋거나 무난한 달, 신년운세의 연애 달과 같은 판정. 가짜와 겹치지 않는다. */
+    @Test fun fateMonths() {
+        val heads = mutableMapOf<String, Int>()
+        listOf(LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 20), LocalDate.of(2027, 6, 15), LocalDate.of(2027, 10, 31)).forEach { now ->
+            (0 until 400).forEach { i ->
+                val s = Saju.of(Birth(LocalDate.of(1965, 1, 1).plusDays(i * 41L), if (i % 5 == 0) null else LocalTime.of(i * 5 % 24, 15), Gender.entries[i % 2]))
+                val f = Fates.of(s, now)
+                assertTrue(f.real.start.toLocalDate() > now && f.real.tone != Tone.CARE)
+                assertTrue(f.fake.start != f.real.start && f.fake.tone != Tone.GOOD)
+                assertTrue(f.real.start in (0..1).flatMap { YearLuck(s, YearLuck.target(now) + it).loveIn }.map { it.start })
+                val r = Probes.read(Probe.FATE, s, now)
+                r.sections.forEach { sec -> TenGod.entries.forEach { assertTrue(it.ko !in sec.body) } }
+                if (now.year == 2026) r.sections.take(2).forEach { heads.merge(it.title.substringBefore(",") + it.title.substringAfter("쯤"), 1, Int::plus) }
+                if (now.year == 2026) heads.merge(if (f.fakeMet) "met" else "later", 1, Int::plus)
+            }
+        }
+        println("FATE $heads")
+        assertTrue(heads.toString(), heads.size >= 12 && heads.values.all { it < 300 })
+    }
+
     @Test fun marksFollowTradition() {
         // 1990-05-15 14:30: 경오 신사 경진 계미. 오년의 도화는 묘, 진일의 도화는 유, 화개는 술과 진
         val s = saju("1990-05-15", "14:30")

@@ -122,6 +122,22 @@ class ScreensTest {
         } + "\n\n=====\n" + AiQuestion.text(s))
     }
 
+    @Test fun fateFlow() {
+        tap("진짜 인연")
+        listOf("년" to "1997", "월" to "2", "일" to "11").forEach { (l, v) ->
+            rule.onNode(hasSetTextAction() and hasText(l)).performScrollTo().performTextInput(v)
+        }
+        tap("몰라요")
+        button("진짜 인연 보기")
+        button("독하게 말해 주시오")
+        shot("fate")
+        rule.onNodeWithText("헷갈리면", substring = true).performScrollTo()
+        shot("fate_more")
+        val s = Saju.of(Birth(java.time.LocalDate.of(1997, 2, 11), null, Gender.FEMALE))
+        ShareCard.intent(rule.activity, Probes.read(Probe.FATE, s), true)
+        File(rule.activity.cacheDir, "share/dalbam.png").copyTo(File("build/screens/card_fate.png"), true)
+    }
+
     @Test fun probeFlow() {
         tap("신기")
         listOf("년" to "1995", "월" to "11", "일" to "3", "시 (0~23)" to "21", "분" to "10").forEach { (l, v) ->

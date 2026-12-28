@@ -6,6 +6,7 @@ import java.time.ZoneId
 
 /** 숫자로 딱 떨어지는 점. 난수를 쓰지 않고 사주 글자에 점수를 매겨 더한다. */
 enum class Probe(val label: String, val about: String, val question: String) {
+    FATE("진짜 인연", "진짜와 가짜가 언제 오나 가립니다", "진짜와 가짜를 가려 봅시다.\n언제 태어나셨소?"),
     SPIRIT("신기", "신기 있나 없나, 몇 퍼센트인지 봅니다", "신기가 있나 봅시다.\n언제 태어나셨소?"),
     REMAINING("남은 이성", "앞으로 만날 인연이 몇 명인지 셉니다", "몇 명 남았나 세어 봅시다.\n언제 태어나셨소?"),
     ROMANCE("연애운", "올해 연애운을 100점 만점으로 매깁니다", "올해 연애, 점수를 매기겠소.\n언제 태어나셨소?"),
@@ -25,12 +26,13 @@ object Probes {
     private val gwimun = setOf(setOf(0, 9), setOf(1, 6), setOf(2, 7), setOf(3, 8), setOf(4, 11), setOf(5, 10))
 
     private fun marks(s: Saju, table: List<Int>) = setOf(table[trine(s.year.branch)], table[trine(s.day.branch)])
+    internal fun peachMarks(s: Saju) = marks(s, peach)
     fun peachCount(s: Saju) = marks(s, peach).let { m -> s.pillars.count { it.branch in m } }
     fun canopyCount(s: Saju) = marks(s, canopy).let { m -> s.pillars.count { it.branch in m } }
     fun gwimunCount(s: Saju) = s.pillars.zipWithNext().count { (a, b) -> setOf(a.branch, b.branch) in gwimun }
 
     /** 전통 명리에서 이성으로 보는 글자: 남성은 재성, 여성은 관성. */
-    private fun partner(s: Saju) = if (s.birth.gender == Gender.MALE) Relation.WEALTH else Relation.OFFICER
+    internal fun partner(s: Saju) = if (s.birth.gender == Gender.MALE) Relation.WEALTH else Relation.OFFICER
     private fun joined(a: Int, b: Int) = (a + b) % 12 == 1
 
     private class Tally(var sum: Int) {
@@ -100,15 +102,16 @@ object Probes {
     )
 
     fun read(probe: Probe, s: Saju, now: LocalDate = LocalDate.now()): Reading {
+        if (probe == Probe.FATE) return Fates.read(s, now)
         val (score, line) = when (probe) {
             Probe.SPIRIT -> spirit(s).let { it to spiritLines[tier(it.value, 25, 45, 65)] }
             Probe.ROMANCE -> romance(s, now).let { it to romanceLines[tier(it.value, 42, 58, 75)] }
-            Probe.REMAINING -> remaining(s, now).let { it to remainingLines[tier(it.value, 3, 5)] }
+            else -> remaining(s, now).let { it to remainingLines[tier(it.value, 3, 5)] }
         }
         val figure = when (probe) {
             Probe.SPIRIT -> "${score.value}%"
             Probe.ROMANCE -> "${score.value}점"
-            Probe.REMAINING -> "${score.value}명"
+            else -> "${score.value}명"
         }
         val sections = buildList {
             add(Section("점쟁이의 풀이", line.body, line.sting))
