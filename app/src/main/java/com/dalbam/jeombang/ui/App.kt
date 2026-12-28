@@ -16,7 +16,7 @@ import com.dalbam.jeombang.core.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class Screen { HOME, SAJU, FACE, PALM, RESULT, ABOUT }
+enum class Screen { HOME, SAJU, FACE, PALM, GATE, RESULT, ABOUT }
 
 /** 폰에 저장하는 것은 사주 입력값뿐이다. 사진은 저장하지 않는다. */
 data class SajuForm(
@@ -58,11 +58,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var palm by mutableStateOf(mapOf<PalmLine, PalmChoice>())
     var palmStep by mutableIntStateOf(-1)
     var reading by mutableStateOf<Reading?>(null)
+    var probe by mutableStateOf<Probe?>(null)
+    var harsh by mutableStateOf(true)
     var saju by mutableStateOf<Saju?>(null)
     private var from = Screen.HOME
     private var job: Job? = null
 
-    fun open(s: Screen) {
+    fun open(s: Screen, p: Probe? = null) {
+        probe = p
         photo = null; faceError = null; formError = null
         palm = emptyMap(); palmStep = -1
         screen = s
@@ -71,15 +74,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun back() {
         when {
             screen == Screen.PALM && palmStep >= 0 -> palmStep--
-            screen == Screen.RESULT -> { screen = from; if (from == Screen.PALM) palmStep = PalmLine.entries.lastIndex }
+            screen == Screen.GATE || screen == Screen.RESULT -> { screen = from; if (from == Screen.PALM) palmStep = PalmLine.entries.lastIndex }
             else -> { job?.cancel(); scanning = false; photo = null; screen = Screen.HOME }
         }
     }
 
+    fun tell(harsh: Boolean) { this.harsh = harsh; screen = Screen.RESULT }
+
     fun home() { photo = null; screen = Screen.HOME }
 
     private fun show(r: Reading, s: Saju? = null) {
-        reading = r; saju = s; from = screen; screen = Screen.RESULT
+        reading = r; saju = s; from = screen; screen = Screen.GATE
     }
 
     fun readSaju() {
@@ -87,8 +92,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             formError = null
             saveForm()
             val s = Saju.of(it)
-            show(SajuReading.read(s, concern), s)
+            show(probe?.let { p -> Probes.read(p, s) } ?: SajuReading.read(s, concern), s)
         }.onFailure { formError = it.message }
+    }
+
+    /** 숫자 점 결과에서 다른 숫자로 바로 넘어간다. */
+    fun switchProbe(p: Probe) {
+        val s = saju ?: return
+        probe = p
+        reading = Probes.read(p, s)
     }
 
     fun loadPhoto(uri: android.net.Uri) {
@@ -153,7 +165,8 @@ fun App(m: AppModel = viewModel()) {
             Screen.SAJU -> SajuScreen(m)
             Screen.FACE -> FaceScreen(m)
             Screen.PALM -> PalmScreen(m)
-            Screen.RESULT -> m.reading?.let { r -> ResultScreen(r, m.saju, m::back, m::home) }
+            Screen.GATE -> GateScreen(m::back, m::tell)
+            Screen.RESULT -> m.reading?.let { r -> ResultScreen(r, m.harsh, m.saju, m.probe, m::back, m::home, m::switchProbe) }
             Screen.ABOUT -> AboutScreen(m::back, m::forget)
         }
     }

@@ -22,9 +22,9 @@ import com.dalbam.jeombang.core.Gender
 @Composable
 fun SajuScreen(m: AppModel) {
     val f = m.form
-    Page("언제 태어나셨소?", m::back, footer = {
+    Page(m.probe?.question ?: "언제 태어나셨소?", m::back, footer = {
         m.formError?.let { ErrorText(it) }
-        MainButton("사주 보기", onClick = m::readSaju)
+        MainButton(m.probe?.let { "${it.label} 보기" } ?: "사주 보기", onClick = m::readSaju)
     }) {
         Choices(listOf(0, 1, 2), if (!f.lunar) 0 else if (f.leap) 2 else 1,
             { listOf("양력", "음력", "음력 윤달")[it] }) { m.form = f.copy(lunar = it > 0, leap = it == 2) }
@@ -43,9 +43,9 @@ fun SajuScreen(m: AppModel) {
                 NumberField(f.minute, "분", 2, Modifier.weight(1f), last = true) { m.form = f.copy(minute = it) }
             }
         }
-        Label("성별 (대운의 방향을 정합니다)")
+        Label("성별 (대운과 인연 글자를 정합니다)")
         Choices(listOf(Gender.FEMALE, Gender.MALE), f.gender, { if (it == Gender.FEMALE) "여성" else "남성" }) { m.form = f.copy(gender = it) }
-        ConcernPicker(m.concern) { m.concern = it }
+        if (m.probe == null) ConcernPicker(m.concern) { m.concern = it }
         Text("적은 내용은 이 폰에만 저장됩니다.", Modifier.padding(top = 24.dp),
             style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
     }

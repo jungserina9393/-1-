@@ -38,18 +38,19 @@ object PalmReading {
     )
 
     fun read(picks: Map<PalmLine, PalmChoice>, concern: Concern): Reading {
-        fun body(l: PalmLine) = picks.getValue(l).body
+        fun section(title: String, l: PalmLine) = picks.getValue(l).let { Section(title, it.body, Stings.palm[it]) }
+        val shape = picks.getValue(PalmLine.SHAPE)
         return Reading(
-            "손금", verdicts.getValue(picks.getValue(PalmLine.SHAPE)),
+            "손금", verdicts.getValue(shape), Stings.palm.getValue(shape),
             arrange(
                 concern,
-                nature = Section("타고난 손", body(PalmLine.SHAPE)),
+                nature = Section("타고난 손", shape.body),
                 topics = listOf(
-                    Concern.LOVE to Section("감정선으로 본 연애", body(PalmLine.HEART)),
-                    Concern.MONEY to Section("운명선으로 본 재물", body(PalmLine.FATE)),
-                    Concern.WORK to Section("두뇌선으로 본 일", body(PalmLine.HEAD)),
+                    Concern.LOVE to section("감정선으로 본 연애", PalmLine.HEART),
+                    Concern.MONEY to section("운명선으로 본 재물", PalmLine.FATE),
+                    Concern.WORK to section("두뇌선으로 본 일", PalmLine.HEAD),
                 ),
-                rest = listOf(Section("생명선", body(PalmLine.LIFE))),
+                rest = listOf(section("생명선", PalmLine.LIFE)),
             ),
         )
     }

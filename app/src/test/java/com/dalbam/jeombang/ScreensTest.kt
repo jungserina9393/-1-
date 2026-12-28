@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import com.dalbam.jeombang.core.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,12 +45,14 @@ class ScreensTest {
         tap("재물")
         shot("saju")
         button("사주 보기")
+        shot("gate")
+        button("독하게 말해 주시오")
         rule.onAllNodesWithText("재물").onFirst().assertExists()
         shot("saju_result")
         rule.onNodeWithText("열 해마다 바뀌는 대운").performScrollTo()
         shot("saju_result_end")
         tap("다른 점 보기")
-        rule.onNodeWithText("무엇으로 봐 드릴까").assertExists()
+        rule.onNodeWithText("찔려도 난 모르오").assertExists()
     }
 
     @Test fun lunarDateThatDoesNotExist() {
@@ -80,8 +83,42 @@ class ScreensTest {
         tap("검지까지 길게")
         shot("palm_fate")
         tap("또렷하게 올라감")
+        button("살살 말해 주시오")
+        rule.onNodeWithText("말 한마디로 길을 여는 손이오").assertExists()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        tap("또렷하게 올라감")
+        button("독하게 말해 주시오")
+        rule.onNodeWithText("말로는 벌써 세 번 성공했소").assertExists()
         rule.onNodeWithText("감정선으로 본 연애").assertExists()
         shot("palm_result")
+    }
+
+    @Test fun probeFlow() {
+        tap("신기")
+        listOf("년" to "1995", "월" to "11", "일" to "3", "시 (0~23)" to "21", "분" to "10").forEach { (l, v) ->
+            rule.onNode(hasSetTextAction() and hasText(l)).performScrollTo().performTextInput(v)
+        }
+        shot("probe_form")
+        button("신기 보기")
+        button("독하게 말해 주시오")
+        shot("probe_spirit")
+        tap("내 남은 이성도 보기")
+        shot("probe_remaining")
+        tap("내 연애운도 보기")
+        shot("probe_romance")
+        rule.onNodeWithText("이 수치가 나온 까닭").performScrollTo()
+        shot("probe_reason")
+        val s = Saju.of(Birth(java.time.LocalDate.of(1995, 11, 3), java.time.LocalTime.of(21, 10), Gender.FEMALE))
+        ShareCard.intent(rule.activity, Probes.read(Probe.SPIRIT, s), true)
+        File(rule.activity.cacheDir, "share/dalbam.png").copyTo(File("build/screens/card_probe.png"), true)
+    }
+
+    @Test fun shareCards() {
+        val face = com.dalbam.jeombang.core.FaceTraits(FaceShape.ROUND, Zone.EVEN, EyeType.LONG, GapType.EVEN, NoseType.SLIM, MouthType.NEAT)
+        val i = ShareCard.intent(rule.activity, FaceReading.read(face, Concern.LOVE), true)
+        org.junit.Assert.assertEquals("image/png", i.type)
+        val out = File("build/screens").apply { mkdirs() }
+        File(rule.activity.cacheDir, "share/dalbam.png").copyTo(File(out, "card.png"), true)
     }
 
     @Test fun faceAndAbout() {

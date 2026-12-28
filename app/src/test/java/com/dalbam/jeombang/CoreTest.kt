@@ -96,6 +96,41 @@ class CoreTest {
         assertEquals("감정선으로 본 연애", PalmReading.read(picks, Concern.LOVE).sections[0].title)
     }
 
+    /** 값이 한곳에 몰리지 않고 네 단계가 모두 나온다. 같은 사주는 늘 같은 값이다. */
+    @Test fun probeScoresSpread() {
+        val now = LocalDate.of(2026, 12, 28)
+        val people = (0 until 4000).map { i ->
+            Saju.of(Birth(LocalDate.of(1965, 1, 1).plusDays(i * 4L), LocalTime.of(i * 5 % 24, 15), Gender.entries[i % 2]))
+        }
+        fun check(name: String, values: List<Int>, range: IntRange, cuts: List<Int>) {
+            assertTrue(values.all { it in range })
+            val share = (0..cuts.size).map { t -> values.count { v -> cuts.count { v >= it } == t } * 100 / values.size }
+            println("PROBE $name ${values.min()}~${values.max()} 단계별 비율 $share")
+            assertTrue("$name $share", share.all { it in 7..50 })
+        }
+        check("신기", people.map { Probes.spirit(it).value }, 1..99, listOf(25, 45, 65))
+        check("연애운", people.map { Probes.romance(it, now).value }, 3..99, listOf(42, 58, 75))
+        check("남은 이성", people.map { Probes.remaining(it, now).value }, 1..20, listOf(3, 5))
+        assertEquals(Probes.read(Probe.SPIRIT, people[7], now), Probes.read(Probe.SPIRIT, people[7], now))
+        assertEquals(1, Probes.remaining(saju("1930-01-10", null), now).value)
+    }
+
+    @Test fun marksFollowTradition() {
+        // 1990-05-15 14:30: 경오 신사 경진 계미. 오년의 도화는 묘, 진일의 도화는 유, 화개는 술과 진
+        val s = saju("1990-05-15", "14:30")
+        assertEquals(0, Probes.peachCount(s))
+        assertEquals(1, Probes.canopyCount(s))
+        assertEquals(0, Probes.gwimunCount(s))
+    }
+
+    @Test fun everyChoiceHasASting() {
+        val face: List<Any> = FaceShape.entries + Zone.entries + EyeType.entries + GapType.entries + NoseType.entries + MouthType.entries
+        assertEquals(face.toSet(), Stings.face.keys)
+        assertEquals(PalmChoice.entries.toSet(), Stings.palm.keys)
+        listOf(Stings.love, Stings.money, Stings.work, Stings.year).forEach { assertEquals(Relation.entries.toSet(), it.keys) }
+        assertEquals(10, Stings.selves.size)
+    }
+
     @Test fun tiltedFaceMeasuresTheSame() {
         fun rot(c: FaceContours, deg: Double): FaceContours {
             val r = Math.toRadians(deg); val cs = Math.cos(r).toFloat(); val sn = Math.sin(r).toFloat()

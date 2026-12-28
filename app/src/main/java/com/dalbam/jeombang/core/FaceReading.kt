@@ -156,16 +156,16 @@ data class FaceTraits(
 
 object FaceReading {
     fun read(t: FaceTraits, concern: Concern) = Reading(
-        "관상", t.shape.verdict,
+        "관상", t.shape.verdict, Stings.face.getValue(t.shape),
         arrange(
             concern,
             nature = Section(t.shape.label, t.shape.body),
             topics = listOf(
-                Concern.LOVE to Section("입매로 본 연애", t.mouth.body),
-                Concern.MONEY to Section("코로 본 재물", t.nose.body),
-                Concern.WORK to Section(t.zone.title, t.zone.body),
+                Concern.LOVE to Section("입매로 본 연애", t.mouth.body, Stings.face[t.mouth]),
+                Concern.MONEY to Section("코로 본 재물", t.nose.body, Stings.face[t.nose]),
+                Concern.WORK to Section(t.zone.title, t.zone.body, Stings.face[t.zone]),
             ),
-            rest = listOf(Section("눈", t.eye.body), Section("눈 사이", t.gap.body)),
+            rest = listOf(Section("눈", t.eye.body, Stings.face[t.eye]), Section("눈 사이", t.gap.body, Stings.face[t.gap])),
         ),
     )
 }

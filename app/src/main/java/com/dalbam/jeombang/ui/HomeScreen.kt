@@ -18,9 +18,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dalbam.jeombang.R
+import com.dalbam.jeombang.core.Probe
 
 @Composable
-fun HomeScreen(open: (Screen) -> Unit) = Column(
+fun HomeScreen(open: (Screen, Probe?) -> Unit) = Column(
     Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(rememberScrollState()),
 ) {
     Text(
@@ -34,13 +35,18 @@ fun HomeScreen(open: (Screen) -> Unit) = Column(
         contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
     )
     Text(
-        "무엇으로 봐 드릴까", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+        "찔려도 난 모르오", Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
         style = MaterialTheme.typography.headlineMedium, color = Ink.Text,
     )
-    Method("사주", "태어난 때로 타고난 바탕과 올해 운을 봅니다") { open(Screen.SAJU) }
-    Method("관상", "사진 한 장으로 얼굴의 생김을 봅니다") { open(Screen.FACE) }
-    Method("손금", "손바닥 줄을 하나씩 짚어 봅니다") { open(Screen.PALM) }
-    TextAction("앱 정보와 개인정보", { open(Screen.ABOUT) }, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 16.dp))
+    Probe.entries.forEach { p -> Method(p.label, p.about) { open(Screen.SAJU, p) } }
+    Text(
+        "제대로 보려면", Modifier.padding(start = 24.dp, top = 28.dp, bottom = 12.dp),
+        style = MaterialTheme.typography.headlineMedium, color = Ink.Text,
+    )
+    Method("사주", "타고난 버릇과 올해 조심할 것을 짚습니다") { open(Screen.SAJU, null) }
+    Method("관상", "사진 한 장으로 숨긴 속마음을 읽습니다") { open(Screen.FACE, null) }
+    Method("손금", "손바닥 줄에서 미련과 돈버릇을 찾습니다") { open(Screen.PALM, null) }
+    TextAction("앱 정보와 개인정보", { open(Screen.ABOUT, null) }, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 16.dp))
 }
 
 @Composable
@@ -50,7 +56,7 @@ private fun Method(name: String, about: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, Modifier.widthIn(min = 76.dp), style = MaterialTheme.typography.headlineMedium, color = Ink.Paper)
+        Text(name, Modifier.widthIn(min = 124.dp), style = MaterialTheme.typography.headlineMedium, color = Ink.Paper)
         Text(about, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
     }
 }

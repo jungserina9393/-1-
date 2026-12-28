@@ -102,17 +102,19 @@ object SajuReading {
 
     fun read(s: Saju, concern: Concern, now: LocalDate = LocalDate.now()): Reading {
         val self = selves[s.day.stem]
+        val sting = Stings.selves[s.day.stem]
         val dom = dominant(s)
         val nowInstant = now.atTime(LocalTime.NOON).atZone(ZoneId.of("Asia/Seoul")).toInstant()
         val sajuYear = Saju.sajuYear(nowInstant)
         val yearPillar = Saju.yearPillar(sajuYear)
-        val nature = Section("타고난 바탕, ${self.image}", self.body)
+        val nature = Section("타고난 바탕, ${self.image}", self.body, sting.second)
         val topics = listOf(
-            Concern.LOVE to Section("연애", love.getValue(dom)),
-            Concern.MONEY to Section("재물", money.getValue(dom)),
-            Concern.WORK to Section("일", work.getValue(dom)),
+            Concern.LOVE to Section("연애", love.getValue(dom), Stings.love[dom]),
+            Concern.MONEY to Section("재물", money.getValue(dom), Stings.money[dom]),
+            Concern.WORK to Section("일", work.getValue(dom), Stings.work[dom]),
         )
-        val year = Section("${sajuYear}년 ${yearPillar.ko}년 운", yearLuck.getValue(s.relation(yearPillar.stemElement)))
+        val yearRelation = s.relation(yearPillar.stemElement)
+        val year = Section("${sajuYear}년 ${yearPillar.ko}년 운", yearLuck.getValue(yearRelation), Stings.year[yearRelation])
         val rest = listOf(
             Section("오행의 균형", balance(s)),
             year,
@@ -120,7 +122,7 @@ object SajuReading {
             Section("기운을 돕는 것", helperAdvice.getValue(s.helper)),
             Section("오늘의 한마디", today.getValue(s.relation(Saju.dayPillar(now).stemElement))),
         )
-        return Reading("사주", self.verdict, arrange(concern, nature, topics, rest))
+        return Reading("사주", self.verdict, sting.first, arrange(concern, nature, topics, rest))
     }
 }
 
