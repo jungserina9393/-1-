@@ -4,9 +4,12 @@ enum class Concern(val label: String) { OVERALL("총운"), LOVE("연애"), MONEY
 
 /**
  * @param sting 독하게 들을 때만 본문 위에 크게 보이는 한마디
+ * @param rough 독하게 들을 때 body 대신 보이는 본문. 없으면 body를 그대로 쓴다
  * @param basis 어떤 글자 때문인지 적는 근거. 사주 용어는 여기에만 쓴다
  */
-data class Section(val title: String, val body: String, val sting: String? = null, val basis: String? = null)
+data class Section(val title: String, val body: String, val sting: String? = null, val basis: String? = null, val rough: String? = null) {
+    fun text(harsh: Boolean) = if (harsh) rough ?: body else body
+}
 
 /**
  * @param verdict 부적에 적히는 부드러운 한마디

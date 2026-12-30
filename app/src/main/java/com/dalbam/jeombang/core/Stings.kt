@@ -27,8 +27,8 @@ object Stings {
     )
     val money = mapOf(
         Relation.PEER to "빌려준 돈 떠오르는 사람, 하나 있지 않소.",
-        Relation.OUTPUT to "버는 재주는 있는데 통장이 증거를 못 대고 있소.",
-        Relation.WEALTH to "돈 냄새는 잘 맡으면서 나가는 문은 활짝 열어 두었소.",
+        Relation.OUTPUT to "버는 재주는 있다는데 통장에는 왜 없소?",
+        Relation.WEALTH to "버는 건 잘하면서 어디에 썼는지는 모르오.",
         Relation.OFFICER to "체면값으로 나간 돈만 모았어도 진작 달라졌소.",
         Relation.RESOURCE to "알아보기만 백 번, 산 것은 하나도 없소.",
     )
@@ -63,7 +63,7 @@ object Stings {
         GapType.WIDE to "너그러운 게 아니라 귀찮은 것이오.",
         GapType.EVEN to "어느 편이냐 물으면 늘 말을 돌리오.",
         GapType.CLOSE to "하나에 꽂히면 곁의 사람은 안 보이오.",
-        NoseType.BROAD to "기분 좋으면 지갑부터 여니 돈이 앉을 새가 없소.",
+        NoseType.BROAD to "기분 좋으면 지갑부터 여니 돈이 모일 리가 있소?",
         NoseType.EVEN to "크게 잃은 적 없다고 자랑하지만, 크게 건 적도 없소.",
         NoseType.SLIM to "아낀 돈으로 결국 비싼 것 하나를 사고 말았소.",
         MouthType.FULL to "정 주고 상처받기를 취미처럼 하고 있소.",
@@ -74,7 +74,7 @@ object Stings {
     val palm = mapOf(
         PalmChoice.EARTH to "변한 게 없는 게 아니라 변하기 싫은 것이오",
         PalmChoice.AIR to "말로는 벌써 세 번 성공했소",
-        PalmChoice.FIRE to "불같이 사랑하고 재같이 식었소",
+        PalmChoice.FIRE to "금방 반하고 금방 식었소",
         PalmChoice.WATER to "남의 고민 들어 주다 제 인생을 미뤘소",
         PalmChoice.LIFE_LONG to "기운이 넘치니 쉬는 법을 모르오.",
         PalmChoice.LIFE_CLOSE to "나갈 약속 잡아 놓고 취소되길 빌었소.",
@@ -85,8 +85,8 @@ object Stings {
         PalmChoice.HEART_INDEX to "그런 사람은 없소. 눈을 조금만 낮추시오.",
         PalmChoice.HEART_MIDDLE to "사흘 만에 빠지고 석 달을 앓았소.",
         PalmChoice.HEART_FLAT to "표현 안 하는 게 멋인 줄 아는데, 상대는 식고 있소.",
-        PalmChoice.FATE_CLEAR to "한 우물 파느라 옆에 샘이 솟는 걸 못 보았소.",
+        PalmChoice.FATE_CLEAR to "하던 일만 하느라 더 좋은 기회를 놓친 적 있소.",
         PalmChoice.FATE_BROKEN to "이번엔 다르다는 말, 지난번에도 했소.",
-        PalmChoice.FATE_NONE to "자유롭게 산 값을 통장이 치르고 있소.",
+        PalmChoice.FATE_NONE to "자유롭게 산 건 좋은데 모은 돈이 없소.",
     )
 }

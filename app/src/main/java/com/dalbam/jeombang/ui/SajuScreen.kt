@@ -55,7 +55,7 @@ fun SajuScreen(m: AppModel) {
         }
         Label(if (m.naming) "성별" else "성별 (대운과 인연 글자를 정합니다)")
         Choices(listOf(Gender.FEMALE, Gender.MALE), f.gender, { if (it == Gender.FEMALE) "여성" else "남성" }) { m.form = f.copy(gender = it) }
-        if (m.probe == null && !m.naming) ConcernPicker(m.concern) { m.concern = it }
+        if (m.probe == null && !m.naming && !m.yearly) ConcernPicker(m.concern) { m.concern = it }
         Text(if (m.naming) "여기 적은 내용은 저장하지 않습니다." else "적은 내용은 이 폰에만 저장됩니다.", Modifier.padding(top = 24.dp),
             style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
     }

@@ -35,9 +35,9 @@ import com.dalbam.jeombang.core.Tone
 import com.dalbam.jeombang.core.YearMonthLuck
 
 @Composable
-fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly: Boolean, onBack: () -> Unit, onHome: () -> Unit, onProbe: (Probe) -> Unit) {
+fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly: Boolean, onBack: () -> Unit, onHome: () -> Unit, onProbe: (Probe) -> Unit, onTone: () -> Unit) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(key(probe) { rememberScrollState() })) {
+    Column(Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(key(probe, harsh) { rememberScrollState() })) {
         TextAction("뒤로", onBack, Modifier.padding(start = 12.dp))
         // 부적: 누런 종이에 주사로 쓴 한마디
         Column(
@@ -66,13 +66,13 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly:
                     style = if (i == 0 && !harsh) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, color = Ink.Text)
                 if (harsh && s.sting != null) Text(s.sting, Modifier.padding(top = 12.dp),
                     style = MaterialTheme.typography.headlineMedium, color = Ink.Paper)
-                Text(s.body, Modifier.padding(top = 10.dp, bottom = if (s.basis == null) 26.dp else 10.dp), style = MaterialTheme.typography.bodyLarge,
+                Text(s.text(harsh), Modifier.padding(top = 10.dp, bottom = if (s.basis == null) 26.dp else 10.dp), style = MaterialTheme.typography.bodyLarge,
                     color = if (i == 0) Ink.Text else Ink.Sub)
                 s.basis?.let {
                     Text("근거: $it", Modifier.padding(bottom = 26.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
                 }
             }
-            if (r.figure == null && !yearly) saju?.let { LuckRow(it) }
+            if (r.name == "사주") saju?.let { LuckRow(it) }
             Text("전통 풀이를 바탕으로 한 재미용 점사입니다. 건강, 돈, 법률처럼 중요한 결정은 전문가와 상의하세요.",
                 Modifier.padding(vertical = 20.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
             MainButton(if (harsh) "이 독설 친구에게 보내기" else "친구에게 보내기") {
@@ -87,6 +87,8 @@ fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly:
                 Text("여덟 글자와 성별을 채운 질문지를 보냅니다. 생년월일은 넣지 않지만 여덟 글자로 어림할 수는 있습니다. 하는 일과 궁금한 것은 보내기 전에 적어 주세요.",
                     Modifier.padding(top = 8.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Ink.Sub)
             }
+            QuietButton(if (harsh) "살살 다시 듣기" else "독하게 다시 듣기", onTone)
+            Spacer(Modifier.height(10.dp))
             if (probe != null) Probe.entries.filter { it != probe && (it != Probe.CHARM || saju == null || Charm.allowed(saju.birth.date)) }.forEach {
                 QuietButton("내 ${it.label}도 보기") { onProbe(it) }
                 Spacer(Modifier.height(10.dp))

@@ -65,9 +65,9 @@ object Naming {
         Element.METAL to "맑고 또렷한 소리", Element.WATER to "입술이 닿는 부드러운 소리",
     )
     private val sharp = mapOf(
-        Element.WOOD to "밀고 나갈 힘을 이름에라도 넣으시오", Element.FIRE to "불씨가 약하니 이름으로 불을 때시오",
-        Element.EARTH to "발이 땅에 안 붙으니 이름으로 누르시오", Element.METAL to "맺고 끊지 못하니 이름에 날을 세우시오",
-        Element.WATER to "꽉 막혔으니 이름으로 물길을 내시오",
+        Element.WOOD to "밀고 나갈 힘을 이름에라도 넣으시오", Element.FIRE to "숫기가 없으니 이름이라도 밝게 지으시오",
+        Element.EARTH to "진득하질 못하니 이름이라도 묵직하게 지으시오", Element.METAL to "거절을 못 하니 이름이라도 똑 부러지게 지으시오",
+        Element.WATER to "융통성이 없으니 이름이라도 부드럽게 지으시오",
     )
     private val letters = mapOf(
         Element.WOOD to "ㄱ, ㅋ", Element.FIRE to "ㄴ, ㄷ, ㄹ, ㅌ", Element.EARTH to "ㅇ, ㅎ", Element.METAL to "ㅅ, ㅈ, ㅊ", Element.WATER to "ㅁ, ㅂ, ㅍ",

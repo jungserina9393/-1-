@@ -108,7 +108,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             formError = null
             if (!naming) saveForm()
             val s = Saju.of(it)
-            show(if (naming) Naming.read(s, surname.trim()) else probe?.let { p -> Probes.read(p, s) } ?: if (yearly) YearReading.read(s, concern) else SajuReading.read(s, concern), s)
+            show(if (naming) Naming.read(s, surname.trim()) else probe?.let { p -> Probes.read(p, s) } ?: if (yearly) YearReading.read(s) else SajuReading.read(s, concern), s)
         }.onFailure { formError = it.message }
     }
 
@@ -138,7 +138,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         job = viewModelScope.launch {
             try {
                 when (val r = FaceScan.scan(b)) {
-                    is FaceResult.Found -> show(FaceReading.read(r.traits, concern))
+                    is FaceResult.Found -> show(FaceReading.read(r.traits))
                     is FaceResult.Retry -> faceError = r.reason
                 }
             } finally {
@@ -149,7 +149,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun pickPalm(c: PalmChoice) {
         palm = palm + (c.line to c)
-        if (palmStep < PalmLine.entries.lastIndex) palmStep++ else show(PalmReading.read(palm, concern))
+        if (palmStep < PalmLine.entries.lastIndex) palmStep++ else show(PalmReading.read(palm))
     }
 
     /** 오늘의 카드는 하루에 한 장이라, 이미 뽑았으면 그 카드를 다시 보여 준다. */
@@ -203,7 +203,7 @@ fun App(m: AppModel = viewModel()) {
             Screen.FACE -> FaceScreen(m)
             Screen.PALM -> PalmScreen(m)
             Screen.GATE -> GateScreen(m::back, m::tell)
-            Screen.RESULT -> m.reading?.let { r -> ResultScreen(r, m.harsh, m.saju, m.probe, m.yearly, m::back, m::home, m::switchProbe) }
+            Screen.RESULT -> m.reading?.let { r -> ResultScreen(r, m.harsh, m.saju, m.probe, m.yearly, m::back, m::home, m::switchProbe) { m.tell(!m.harsh) } }
             Screen.ABOUT -> AboutScreen(m::back, m::forget)
         }
     }

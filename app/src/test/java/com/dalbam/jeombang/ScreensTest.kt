@@ -54,8 +54,13 @@ class ScreensTest {
         button("사주 보기")
         shot("gate")
         button("독하게 말해 주시오")
-        rule.onAllNodesWithText("재물").onFirst().assertExists()
+        rule.onNodeWithText("돈 앞에서의 나").assertExists()
+        rule.onNodeWithText("연애할 때의 나").assertDoesNotExist()
         shot("saju_result")
+        tap("살살 다시 듣기"); rule.onNodeWithText("독하게 다시 듣기").assertExists(); shot("saju_soft")
+        tap("다른 점 보기"); tap("사주"); tap("연애"); button("사주 보기"); button("독하게 말해 주시오")
+        rule.onNodeWithText("연애할 때의 나").assertExists(); shot("saju_love")
+        tap("다른 점 보기"); tap("사주"); tap("총운"); button("사주 보기"); button("독하게 말해 주시오")
         rule.onNodeWithText("열 해마다 바뀌는 대운").performScrollTo()
         shot("saju_result_end")
         tap("다른 점 보기")
@@ -76,7 +81,6 @@ class ScreensTest {
 
     @Test fun palmFlow() {
         tap("손금")
-        tap("연애")
         shot("palm")
         button("사진 없이 손을 직접 보며 하기")
         shot("palm_shape")
@@ -91,7 +95,7 @@ class ScreensTest {
         shot("palm_fate")
         tap("또렷하게 올라감")
         button("살살 말해 주시오")
-        rule.onNodeWithText("말 한마디로 길을 여는 손이오").assertExists()
+        rule.onNodeWithText("말솜씨로 먹고살 손이오").assertExists()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         tap("또렷하게 올라감")
         button("독하게 말해 주시오")
@@ -122,7 +126,7 @@ class ScreensTest {
         val sent = chooser.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
         assertTrue("정미년" in sent.getStringExtra(android.content.Intent.EXTRA_TEXT)!!)
         val s = Saju.of(Birth(java.time.LocalDate.of(1990, 5, 15), java.time.LocalTime.of(14, 30), Gender.FEMALE))
-        File("build/screens/year.txt").writeText(YearReading.read(s, Concern.MONEY).let { r ->
+        File("build/screens/year.txt").writeText(YearReading.read(s).let { r ->
             r.sharp + "\n\n" + r.sections.joinToString("\n\n") { "[${it.title}] ${it.sting.orEmpty()}\n${it.body}\n근거: ${it.basis}" }
         } + "\n\n=====\n" + AiQuestion.text(s))
     }
@@ -233,7 +237,7 @@ class ScreensTest {
 
     @Test fun shareCards() {
         val face = com.dalbam.jeombang.core.FaceTraits(FaceShape.ROUND, Zone.EVEN, EyeType.LONG, GapType.EVEN, NoseType.SLIM, MouthType.NEAT)
-        val i = ShareCard.intent(rule.activity, FaceReading.read(face, Concern.LOVE), true)
+        val i = ShareCard.intent(rule.activity, FaceReading.read(face), true)
         org.junit.Assert.assertEquals("image/png", i.type)
         val out = File("build/screens").apply { mkdirs() }
         File(rule.activity.cacheDir, "share/dalbam.png").copyTo(File(out, "card.png"), true)

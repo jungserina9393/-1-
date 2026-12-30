@@ -82,7 +82,7 @@ class CoreTest {
             s.pillars.forEach { assertEquals(it.stem % 2, it.branch % 2) }
             Concern.entries.forEach { c ->
                 val r = SajuReading.read(s, c, LocalDate.of(2026, 12, 28))
-                assertEquals(if (s.nearby().isEmpty()) 9 else 10, r.sections.size)
+                assertEquals((if (c == Concern.OVERALL) 9 else 10) + if (s.nearby().isEmpty()) 0 else 1, r.sections.size)
                 assertTrue(r.sections.all { it.body.isNotBlank() })
             }
             d = d.plusDays(37); i++
@@ -92,8 +92,8 @@ class CoreTest {
     @Test fun palmAndFaceRead() {
         PalmLine.entries.forEach { assertTrue(PalmReading.choices(it).size >= 3) }
         val picks = PalmLine.entries.associateWith { PalmReading.choices(it).first() }
-        Concern.entries.forEach { assertEquals(5, PalmReading.read(picks, it).sections.size) }
-        assertEquals("감정선으로 본 연애", PalmReading.read(picks, Concern.LOVE).sections[0].title)
+        assertEquals(5, PalmReading.read(picks).sections.size)
+        assertEquals("감정선으로 본 연애", PalmReading.read(picks).sections[1].title)
     }
 
     /** 값이 한곳에 몰리지 않고 네 단계가 모두 나온다. 같은 사주는 늘 같은 값이다. */
@@ -174,6 +174,29 @@ class CoreTest {
         assertTrue(Charm.allowed(LocalDate.of(2008, 12, 31), LocalDate.of(2027, 1, 1)) && !Charm.allowed(LocalDate.of(2009, 1, 1), LocalDate.of(2027, 1, 1)))
     }
 
+    /** 연애, 재물, 일을 고르면 서로 다른 이야기만 하고, 독하게와 살살은 본문부터 다르다. */
+    @Test fun topicsAndTonesDiffer() {
+        val now = LocalDate.of(2026, 12, 30)
+        val jargon = listOf("일간", "일지", "월지", "비겁", "식상", "재성", "관성", "인성", "십성")
+        val sizes = mutableListOf<Int>()
+        repeat(600) { i ->
+            val s = Saju.of(Birth(LocalDate.of(1960, 1, 1).plusDays(i * 29L), LocalTime.of(i % 24, 30), if (i % 2 == 0) Gender.FEMALE else Gender.MALE))
+            val rs = listOf(Concern.LOVE, Concern.MONEY, Concern.WORK).map { SajuReading.read(s, it, now) }
+            assertEquals(3, rs.map { it.verdict }.toSet().size); assertEquals(3, rs.map { it.sharp }.toSet().size)
+            val own = rs.flatMap { r -> r.sections.filter { it.title != "태어난 시각이 경계에 있어요" } }
+            assertEquals(30, own.map { it.body }.toSet().size); assertEquals(30, own.map { it.text(true) }.toSet().size)
+            rs.forEach { r -> assertEquals(r.sections.size, r.sections.map { it.sting ?: it.title }.toSet().size) }; assertEquals(30, own.map { it.title }.toSet().size)
+            rs.forEach { r -> listOf(false, true).forEach { h -> assertTrue("${r.name} ${r.sections.sumOf { it.text(h).length }}", r.sections.sumOf { it.text(h).length } > 1100) } }
+            if (i == 7) rs.forEach { r -> println("LEN ${r.name} soft ${r.sections.sumOf { it.body.length }} harsh ${r.sections.sumOf { it.text(true).length + (it.sting?.length ?: 0) }}") }
+            if (i == 7) java.io.File("build/topics.txt").writeText(rs.joinToString("\n\n") { r -> "## ${r.name} / ${r.verdict} / ${r.sharp}\n" + r.sections.joinToString("\n\n") { "[${it.title}] ${it.sting}\n${it.body}\n독: ${it.rough}\n근거: ${it.basis}" } })
+            rs.forEach { r -> val ages = r.sections.first { it.title.startsWith("나이대별") }.body.split("\n\n").map { it.substringAfter("\n") }; ages.zipWithNext().forEach { (a, b) -> assertTrue(a, a != b) } }
+            sizes += rs.map { r -> r.sections.sumOf { it.text(true).length + (it.sting?.length ?: 0) } }
+            if (i == 599) println("LEN harsh avg ${sizes.average().toInt()} min ${sizes.min()} max ${sizes.max()}")
+            own.forEach { sec -> jargon.forEach { w -> assertTrue("${sec.title}: $w", w !in sec.body && w !in sec.text(true)) } }
+            (own + Fates.read(s, now).sections + YearReading.read(s, now).sections.filter { "할 일:" in it.body }).forEach { assertTrue(it.title, it.rough != null && it.rough != it.body) }
+        }
+    }
+
     @Test fun tarotDeck() {
         assertEquals(22, Tarot.cards.size)
         val faces = Tarot.cards.flatMap { listOf(it.up, it.down) }
@@ -192,9 +215,9 @@ class CoreTest {
     @Test fun readingsAreFast() {
         val now = LocalDate.of(2026, 12, 28)
         val people = (0 until 200).map { Birth(LocalDate.of(1970, 1, 1).plusDays(it * 70L), LocalTime.of(9, 10), Gender.FEMALE) }
-        people.take(50).forEach { b -> Saju.of(b).let { YearReading.read(it, Concern.MONEY, now); Fates.read(it, now) } }
+        people.take(50).forEach { b -> Saju.of(b).let { YearReading.read(it, now); Fates.read(it, now) } }
         fun ms(f: (Birth) -> Unit) = System.nanoTime().let { t -> people.forEach(f); (System.nanoTime() - t) / 1e6 / people.size }
-        val speed = mapOf("사주" to ms { SajuReading.read(Saju.of(it), Concern.MONEY) }, "신년운세" to ms { YearReading.read(Saju.of(it), Concern.MONEY, now) },
+        val speed = mapOf("사주" to ms { SajuReading.read(Saju.of(it), Concern.MONEY) }, "신년운세" to ms { YearReading.read(Saju.of(it), now) },
             "진짜 인연" to ms { Fates.read(Saju.of(it), now) }, "치명도" to ms { Charm.read(Saju.of(it)) }, "이름" to ms { Naming.read(Saju.of(it), "김") })
         println("SPEED ms $speed"); assertTrue(speed.toString(), speed.values.all { it < 30 })
     }
@@ -237,8 +260,8 @@ class CoreTest {
             assertTrue((y.moneyIn + y.loveIn + y.workMove).none { it.tone == Tone.CARE })
             assertTrue((y.moneyOut + y.workCare + y.loveCare + y.worst).all { it.tone == Tone.CARE })
             assertTrue(y.best.all { it.tone == Tone.GOOD })
-            assertEquals(12, YearReading.read(s, Concern.MONEY, LocalDate.of(2026, 12, 28)).sections.filter { "할 일:" in it.body }.map { it.body }.toSet().size)
-            val r = YearReading.read(s, Concern.entries[i % 4], LocalDate.of(2026, 12, 28))
+            assertEquals(12, YearReading.read(s, LocalDate.of(2026, 12, 28)).sections.filter { "할 일:" in it.body }.map { it.body }.toSet().size)
+            val r = YearReading.read(s, LocalDate.of(2026, 12, 28))
             assertTrue(r.sections.size in 20..21)
             r.sections.forEach { sec ->
                 assertTrue(sec.title, sec.basis != null)

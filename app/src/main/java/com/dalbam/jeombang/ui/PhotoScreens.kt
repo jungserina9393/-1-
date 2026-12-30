@@ -80,7 +80,6 @@ fun FaceScreen(m: AppModel) {
                 Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(6.dp)).background(Ink.Raised),
                 contentScale = ContentScale.Fit)
             if (!m.scanning) PhotoButtons(m::loadPhoto, primary = false)
-            ConcernPicker(m.concern) { m.concern = it }
         }
     }
 }
@@ -101,7 +100,6 @@ fun PalmScreen(m: AppModel) {
             ZoomPhoto(photo, 340)
             PhotoButtons(m::loadPhoto, primary = false)
         }
-        ConcernPicker(m.concern) { m.concern = it }
     }
 
     val line = PalmLine.entries[m.palmStep]
