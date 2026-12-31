@@ -199,7 +199,7 @@ object YearReading {
             append(if (s.strong) "나는 타고난 힘이 센 편이에요. " else "나는 쉽게 지치는 편이에요. ")
             append(if (welcome) "올해 들어오는 일은 나와 잘 맞아서, 먼저 나설수록 얻는 게 많아요. " else "올해 들어오는 일은 나에게 조금 벅차서, 다 받지 말고 할 수 있는 만큼만 골라야 해요. ")
             append(tieText(y.ties, y.branchGod.relation))
-        }, basis = yearBasis, rough = "${Rough.guest.getValue(y.stemGod).first}\n\n${tieText(y.ties, y.branchGod.relation)}")
+        }, basis = yearBasis, rough = "${Rough.guest.getValue(y.stemGod).first}\n\n${Facts.harsh(tieText(y.ties, y.branchGod.relation))}")
 
         val money = Section("돈", buildString {
             append("돈이 들어오기 쉬운 때는 ${names(y.moneyIn)}이에요. ")
@@ -298,8 +298,8 @@ object YearReading {
             }
             val from = "${m.start.monthValue}월 ${m.start.dayOfMonth}일부터"
             Section("${if (m.start.year != y.year) "${m.start.year}년 " else ""}${m.name}, ${m.tone.label}",
-                "$opening${mg.month} ${turn(m)}\n할 일: ${mg.todo}", basis = "$from ${m.basis}",
-                rough = "${when (m.tone) { Tone.GOOD -> "일이 잘 풀리는 달이오. 이때도 안 하면 핑계가 없소. "; Tone.PLAIN -> ""; Tone.CARE -> "올해 힘든 달이오. 다 하려고 들지 마시오. " }}${rude(y, m)} ${tieText(m.ties, m.branchGod.relation)}\n할 일: ${mg.todo}")
+                "$opening${mg.month} ${turn(m)} ${YearMore.month(y.months.indexOf(m), m, false)}\n할 일: ${mg.todo}", basis = "$from ${m.basis}",
+                rough = "${when (m.tone) { Tone.GOOD -> "일이 잘 풀리는 달이오. 이때도 안 하면 핑계가 없소. "; Tone.PLAIN -> ""; Tone.CARE -> "올해 힘든 달이오. 다 하려고 들지 마시오. " }}${rude(y, m)} ${Facts.harsh(tieText(m.ties, m.branchGod.relation))} ${YearMore.month(y.months.indexOf(m), m, true)}\n할 일: ${Facts.harsh(mg.todo)}")
         }
 
         fun three(l: List<YearMonthLuck>, last: List<String>, line: (YearMonthLuck) -> String) =
@@ -310,20 +310,29 @@ object YearReading {
             "새로 시작하기보다 하던 일을 끝내세요.",
         )) { m ->
             guest(y, m).month
-        }, basis = basis(y.best))
+        }, "좋은 달을 알려 줘도 쓰는 건 당신이오.", basis(y.best), three(y.best, listOf(
+            "제일 급한 일을 이때 하시오. 미루면 다음 좋은 달까지 또 기다려야 하오.",
+            "첫 번째에 못 했으면 이때 하시오. 핑계는 한 번만 통하오.",
+            "새 일을 벌이지 마시오. 벌여 놓은 것부터 끝내시오.",
+        )) { m -> rude(y, m) })
         val low = Section("가장 조심할 것 세 가지", three(y.worst, listOf(
             "올해 가장 지치기 쉬운 때이니 큰 계약은 다른 달로 옮기세요.",
             "답을 재촉받으면 하루만 미루고 다시 보세요.",
             "약속을 평소의 절반만 잡고 쉬는 날부터 달력에 적으세요.",
         )) { m ->
             "${tieText(m.ties, m.branchGod.relation)}"
-        }, basis = basis(y.worst))
+        }, "조심하라 했는데 꼭 그달에 일을 벌이잖소.", basis(y.worst), three(y.worst, listOf(
+            "이달에는 도장을 찍지 마시오. 한 달 늦게 찍어도 회사는 안 망하오.",
+            "오늘 답하라고 하면 안 한다고 하시오. 급한 건 그쪽 사정이오.",
+            "약속을 반으로 줄이시오. 다 나가면 끝에는 짜증만 내고 오오.",
+        )) { m -> rude(y, m) })
         val first = y.months.first().start
         val before = Section("${first.monthValue}월 ${first.dayOfMonth}일 전에 해 둘 일 세 가지", listOf(
             "1. ${g.todo}",
             "2. ${names(y.moneyOut)}에 쓸 비상금 통장을 따로 만드세요.",
             "3. 달력의 ${y.best.first().name}에 '밀어붙이기', ${y.worst.first().name}에 '큰 결정 금지'라고 적어 두세요.",
-        ).joinToString("\n"), basis = "${y.year}년 입춘은 ${first.monthValue}월 ${first.dayOfMonth}일 ${first.hour}시 ${first.minute}분. 그 전까지는 ${Saju.yearPillar(y.year - 1).ko}년")
+        ).joinToString("\n"), "적기만 하고 안 할 거면 종이가 아깝소.", basis = "${y.year}년 입춘은 ${first.monthValue}월 ${first.dayOfMonth}일 ${first.hour}시 ${first.minute}분. 그 전까지는 ${Saju.yearPillar(y.year - 1).ko}년",
+            rough = "1. ${Facts.harsh(g.todo)}\n2. ${names(y.moneyOut)}에 돈이 나가오. 다른 통장에 미리 빼 두시오. 있으면 다 쓰는 사람이잖소.\n3. 달력을 펴시오. ${y.best.first().name}에는 '하시오', ${y.worst.first().name}에는 '도장 금지'라고 적으시오.")
 
         val ordered = listOf(
             money.copy(rough = "${names(y.moneyIn)}에 들어온 돈이 ${names(y.moneyOut)}에 다 나가오. " + when (y.stemGod.relation) {
@@ -358,7 +367,7 @@ object YearReading {
             Relation.RESOURCE -> "도와줄 사람은 잔소리하는 어른이오. 듣기 싫다고 연락을 끊어서 손해 본 적이 있잖소. "
         } + "\n\n${joinAnimal}띠와 잘 맞고 ${clashAnimal}띠와는 답답할 수 있소. 그렇다고 띠를 핑계로 사람을 피하지는 마시오. 싸움의 절반은 당신 말투 때문이오.")
         return Reading(title, g.soft, g.sharp,
-            listOf(person) + listOfNotNull(s.boundarySection()) + ordered + peopleRough + top + low + before + monthly, months = y.months)
+            listOf(person) + listOfNotNull(s.boundarySection()) + ordered + peopleRough + YearMore.sections(s, y) + top + low + before + monthly + YearMore.questions(y, s), months = y.months)
     }
 
     private val ANIMALS = listOf("쥐", "소", "호랑이", "토끼", "용", "뱀", "말", "양", "원숭이", "닭", "개", "돼지")

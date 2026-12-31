@@ -78,7 +78,7 @@ object SajuReading {
     }
 
     /** 토픽 풀이는 일간을 뺀 글자 가운데 가장 많은 관계를 따른다. 같으면 월지의 관계가 먼저다. */
-    private fun dominant(s: Saju): Relation {
+    internal fun dominant(s: Saju): Relation {
         val monthRelation = s.relation(s.month.branchElement)
         fun count(r: Relation) = s.relationCount(r) - if (r == Relation.PEER) 1 else 0
         val max = Relation.entries.maxOf(::count)

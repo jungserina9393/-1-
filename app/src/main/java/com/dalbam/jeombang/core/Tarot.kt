@@ -63,7 +63,7 @@ object Tarot {
                     ask == Ask.LOVE && i == 0 -> "지난 일은 이 카드대로요. 같은 일로 두 번 헤어지지 마시오."
                     else -> d.roughBody
                 })
-        } + if (ask == Ask.HEART) listOf(Section("당신이 할 일", last.face.body, rough = last.roughBody)) else emptyList()
+        } + (if (ask == Ask.HEART) listOf(Section("당신이 할 일", last.face.body, rough = last.roughBody)) else emptyList()) + TarotMore.sections(ask, picked)
         return Reading("타로", "${last.face.key}의 카드가 나왔소", answer?.first ?: if (ask == Ask.HEART) hearts[last.face.lean + 2] else last.face.sharp, sections, cards = picked)
     }
 

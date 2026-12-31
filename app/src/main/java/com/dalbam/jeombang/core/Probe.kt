@@ -114,7 +114,7 @@ object Probes {
     )
 
     fun read(probe: Probe, s: Saju, now: LocalDate = LocalDate.now()): Reading {
-        if (probe == Probe.CHARM) return Charm.read(s)
+        if (probe == Probe.CHARM) return Charm.read(s, now)
         if (probe == Probe.FATE) return Fates.read(s, now)
         val (score, line) = when (probe) {
             Probe.SPIRIT -> spirit(s).let { it to spiritLines[tier(it.value, 25, 45, 65)] }
@@ -128,7 +128,12 @@ object Probes {
         }
         val sections = buildList {
             add(Section("점쟁이의 풀이", line.body, line.sting, rough = line.rough))
-            score.peak?.let {
+            addAll(when (probe) {
+                Probe.SPIRIT -> SpiritMore.sections(s, score.value, now) + ExtraSpirit.spirit(s, now)
+                Probe.ROMANCE -> RomanceMore.sections(s, now) + ExtraSpirit.romance(s, now)
+                else -> RemainMore.sections(s, score.value, now) + ExtraPeople.remain(s) + ExtraShort.remain(s)
+            })
+            if (probe != Probe.REMAINING) score.peak?.let {
                 add(Section("가장 붐비는 때", "세는나이 ${it.startAge}세부터 ${it.startAge + 9}세까지, ${it.pillar.ko} 대운에 인연 글자가 가장 많이 듭니다."))
             }
             add(Section("이 수치가 나온 까닭",

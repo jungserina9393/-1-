@@ -48,7 +48,7 @@ object PalmReading {
                 section("운명선으로 본 재물", PalmLine.FATE),
                 section("두뇌선으로 본 일", PalmLine.HEAD),
                 section("생명선", PalmLine.LIFE),
-            ),
+            ) + PalmMore.sections(picks),
         )
     }
 }

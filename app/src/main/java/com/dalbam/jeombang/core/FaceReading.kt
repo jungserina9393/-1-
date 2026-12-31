@@ -164,6 +164,6 @@ object FaceReading {
             Section(t.zone.title, t.zone.body, Stings.face[t.zone], rough = Rough.look[t.zone]),
             Section("눈", t.eye.body, Stings.face[t.eye], rough = Rough.look[t.eye]),
             Section("눈 사이", t.gap.body, Stings.face[t.gap], rough = Rough.look[t.gap]),
-        ),
+        ) + FaceMore.sections(t),
     )
 }

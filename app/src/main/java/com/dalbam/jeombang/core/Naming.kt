@@ -87,13 +87,15 @@ object Naming {
         val names = pick(s, surname)
         val breaker = Element.entries.first { it.controls == s.helper }
         val sections = names.mapIndexed { i, n ->
-            Section(surname + n, describe(s, n), if (i == 0) "이름만 바꾼다고 팔자가 바뀌진 않소." else null, "소리 오행 ${basis(surname, n)}")
-        } + listOf(
+            val say = NamingMore.line(n)
+            Section(surname + n, "${describe(s, n)} ${say.first}", NamingMore.stings[i], "소리 오행 ${basis(surname, n)}", "${describe(s, n).replace("이어져요", "이어지오").replace("닫아요", "닫소").replace("소리예요", "소리요").replace("들었어요", "들었소")} ${say.second}")
+        } + NamingMore.sections(s, surname, names) + listOf(
             Section("이 소리를 고른 까닭", "이 사주에는 ${s.helper.ko} 기운이 필요해요. 이름의 첫소리로 치면 ${letters.getValue(s.helper)}이에요. " +
                 "반대로 ${letters.getValue(breaker)}은 그 기운을 누르는 소리라 점수를 깎았어요.",
                 basis = "${if (s.strong) "신강" else "신약"} 사주에 필요한 ${s.helper.hanja}. ${breaker.hanja}은 ${s.helper.hanja}을 누름".replace("火은", "火는").replace("土은", "土는").replace("水은", "水는").replace("火을", "火를").replace("土을", "土를").replace("水을", "水를")),
             Section("정하기 전에", "성까지 붙여 열 번 소리 내어 불러 보세요. 별명으로 바뀌기 쉬운지, 가족 이름과 헷갈리지 않는지도 보세요. " +
-                "여기서는 한글 소리만 봐요. 한자의 뜻과 획수, 이름에 쓸 수 있는 한자인지는 작명소에서 확인하세요."),
+                "여기서는 한글 소리만 봐요. 한자의 뜻과 획수, 이름에 쓸 수 있는 한자인지는 작명소에서 확인하세요.",
+                rough = "성까지 붙여 열 번 부르시오. 입이 꼬이면 버리시오. 여기서는 한글 소리만 보오. 한자 뜻과 획수, 써도 되는 한자인지는 작명소에 가서 돈 내고 물으시오."),
         )
         return Reading("이름 추천", "${s.helper.ko} 소리가 든 이름을 골랐소", sharp.getValue(s.helper), sections, names.first(), figureLabel = "으뜸으로 권하는 이름", note = NOTE)
     }

@@ -86,6 +86,7 @@ object Fates {
                     Tie.HALF -> " 같이 하는 일이 하나 생기면 금방 가까워져요."
                     else -> " 천천히 가까워지니 세 번은 만나 보고 정하세요."
                 }, good.sting, f.real.basis, good.rough),
+        ) + FateMore.sections(s, f, place(s, f.real), place(s, f.fake), now) + ExtraPeople.fate(s, f) + listOf(
             Section("헷갈리면 이렇게 가리세요",
                 (if (f.fakeMet) "그때 만난 사람이 없다면 이미 지나간 것이니 걱정하지 마세요. " else "") +
                     "다음 주 약속을 날짜와 시간까지 먼저 말하는지 보세요. 달만 보고 지금 곁에 있는 사람을 가짜로 몰지는 마세요. 사주는 재미로 보고, 사람은 행동으로 보세요.",

@@ -95,7 +95,7 @@ object Charm {
             rough = "너는 특별하다는 말에 매번 넘어가오. 그 말을 한 사람이 지금 옆에 있소? 답장하던 사람을 한 명만 남기시오.")
     }.copy(basis = "이성을 뜻하는 ${Probes.partner(s).ko} ${s.relationCount(Probes.partner(s))}개")
 
-    fun read(s: Saju): Reading {
+    fun read(s: Saju, now: LocalDate = LocalDate.now()): Reading {
         val top = top(s)
         val t = tiers[tier(top)]
         val (sight, sightBody, sightRough) = seen.getValue(s.self)
@@ -105,6 +105,7 @@ object Charm {
             Section("남들이 먼저 보는 것, $sight", sightBody, basis = "일간 ${Pillar.STEMS_KO[s.day.stem]}(${s.day.stemHanja}), ${s.self.ko} 기운", rough = sightRough),
             Section("밀당은 $style", styleBody, styleSting, "일지 ${Pillar.BRANCHES_KO[s.day.branch]}", styleRough),
             weak(s),
+        ) + CharmMore.sections(s, tier(top), now) + ExtraPeople.charm(s) + listOf(
             Section("이 순위가 나온 까닭", score(s).reasons.ifEmpty { listOf("점수가 붙는 글자가 없습니다") }.joinToString("\n") +
                 "\n1950년부터 2007년 사이에 태어난 사주와 견준 순위입니다" + if (s.hour == null) "\n태어난 시각을 몰라 여섯 글자끼리 견주었습니다" else ""),
         ), "$top%", figureLabel = "내 치명도는 상위")

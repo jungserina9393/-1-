@@ -92,7 +92,7 @@ class CoreTest {
     @Test fun palmAndFaceRead() {
         PalmLine.entries.forEach { assertTrue(PalmReading.choices(it).size >= 3) }
         val picks = PalmLine.entries.associateWith { PalmReading.choices(it).first() }
-        assertEquals(5, PalmReading.read(picks).sections.size)
+        assertEquals(16, PalmReading.read(picks).sections.size)
         assertEquals("감정선으로 본 연애", PalmReading.read(picks).sections[1].title)
     }
 
@@ -267,7 +267,7 @@ class CoreTest {
             assertTrue(y.best.all { it.tone == Tone.GOOD })
             assertEquals(12, YearReading.read(s, LocalDate.of(2026, 12, 28)).sections.filter { "할 일:" in it.body }.map { it.body }.toSet().size)
             val r = YearReading.read(s, LocalDate.of(2026, 12, 28))
-            assertTrue(r.sections.size in 20..21)
+            assertTrue(r.sections.size in 28..29)
             r.sections.forEach { sec ->
                 assertTrue(sec.title, sec.basis != null)
                 assertTrue(sec.body, "(으)" !in sec.body && "인연가" !in sec.body)
@@ -322,5 +322,46 @@ class CoreTest {
         assertEquals(1f, a.upper + a.middle + a.lower, .001f)
         assertEquals(FaceTraits.of(a), FaceTraits.of(b))
         assertNull(FaceMetrics.of(c.copy(noseBottom = emptyList())))
+    }
+
+    /** 사주 세 주제 말고도 모든 점이 길고, 독한 글과 살살 글이 다르고, 같은 제목이나 같은 한마디가 되풀이되지 않는다. */
+    @Test fun everyMenuIsLong() {
+        val now = LocalDate.of(2026, 12, 31)
+        val least = mutableMapOf<String, IntArray>()
+        val sample = StringBuilder()
+        val mixed = sortedSetOf<String>()
+        // 방식과 까닭을 적은 항목은 말투를 나누지 않는다
+        val plain = setOf("이 수치가 나온 까닭", "이 순위가 나온 까닭", "가장 붐비는 때", "이 소리를 고른 까닭", "태어난 시각이 경계에 있어요")
+        fun check(tag: String, r: Reading, floor: Int, show: Boolean) {
+            assertEquals("$tag 제목", r.sections.size, r.sections.map { it.title }.toSet().size)
+            r.sections.mapNotNull { it.sting }.let { assertEquals("$tag 한마디 $it", it.size, it.toSet().size) }
+            r.sections.forEach { sec ->
+                listOfNotNull(sec.title, sec.body, sec.text(true), sec.sting).forEach { x ->
+                    assertTrue("$tag $x", x.isNotBlank() && "{" !in x && "|" !in x && "  " !in x && "·" !in x)
+                    TenGod.entries.forEach { g -> assertTrue("$tag ${g.ko}: $x", g.ko !in x.replace("상관없", "")) }
+                }
+                if (sec.title !in plain) Regex("[^\"'.\n]*(세|해|돼|어|아|져|겨|려|워|봐|와|여|쳐|예|에|습니다|니다)(요|)[.](?![\"'])").findAll(sec.text(true)).map { it.value }.filter { Regex("(세요|해요|돼요|[어아져겨려워봐와여쳐예에]요|니다)[.]$").containsMatchIn(it) }.forEach { mixed += it.trim() }
+                if (sec.title !in plain) assertTrue("$tag ${sec.title}", sec.rough != null && sec.rough != sec.body)
+            }
+            val soft = r.sections.sumOf { it.body.length }; val harsh = r.sections.sumOf { it.text(true).length + (it.sting?.length ?: 0) }
+            least.getOrPut(tag) { intArrayOf(Int.MAX_VALUE, Int.MAX_VALUE, 0, 0) }.let { it[0] = minOf(it[0], soft); it[1] = minOf(it[1], harsh); it[2] += soft + harsh; it[3] += 2 }
+            assertTrue("$tag $soft $harsh", minOf(soft, harsh) >= floor)
+            if (show) sample.append("## $tag / ${r.verdict} / ${r.sharp}\n").append(r.sections.joinToString("\n\n") { "[${it.title}] ${it.sting}\n${it.body}\n독: ${it.rough}\n근거: ${it.basis}" }).append("\n\n")
+        }
+        val floors = mapOf("신년운세" to 4400, "진짜 인연" to 1900, "신기" to 2000, "연애운" to 1900, "남은 이성" to 1850, "치명도" to 1900, "관상" to 1800, "손금" to 1800, "타로" to 850, "이름" to 1850)
+        (0 until 400).forEach { i ->
+            val s = Saju.of(Birth(LocalDate.of(1955, 1, 1).plusDays(i * 47L), if (i % 6 == 0) null else LocalTime.of(i * 5 % 24, 15), Gender.entries[i % 2]))
+            Probe.entries.forEach { p -> check(p.label, Probes.read(p, s, now), floors.getValue(p.label), i == 243) }
+            check("신년운세", YearReading.read(s, now), floors.getValue("신년운세"), i == 243)
+            check("이름", Naming.read(s, listOf("김", "이", "박", "남궁")[i % 4]), floors.getValue("이름"), i == 243)
+            val t = FaceTraits(FaceShape.entries[i % 5], Zone.entries[i % 4], EyeType.entries[i % 3], GapType.entries[i / 3 % 3], NoseType.entries[i / 9 % 3], MouthType.entries[i / 27 % 3])
+            check("관상", FaceReading.read(t), floors.getValue("관상"), i == 243)
+            check("손금", PalmReading.read(PalmLine.entries.associateWith { l -> PalmReading.choices(l).let { c -> c[(i / (l.ordinal + 1)) % c.size] } }), floors.getValue("손금"), i == 243)
+        }
+        assertEquals(Tarot.cards.size * 2, TarotMore.faceCount)
+        Ask.entries.forEach { a -> repeat(44) { n -> check("타로", Tarot.read(a, a.seats.indices.map { Drawn((n / 2 + it * 7) % 22, (n + it) % 2 == 1) }), floors.getValue("타로"), n == 5) } }
+        java.io.File("build/menus.txt").writeText(sample.toString())
+        assertTrue("독한 글에 섞인 살살 말끝 ${mixed.size}: " + mixed.take(40), mixed.isEmpty())
+        println(least.map { (k, v) -> "LEN $k 최소 살살 ${v[0]} 독하게 ${v[1]} 평균 ${v[2] / v[3]}" }.joinToString("\n"))
     }
 }
