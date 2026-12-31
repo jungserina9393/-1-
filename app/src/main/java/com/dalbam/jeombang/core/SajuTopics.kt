@@ -152,7 +152,7 @@ internal object SajuTopics {
     private fun basis(l: List<YearMonthLuck>) = l.joinToString(" / ") { "${it.name} ${it.basis}" }
 
     /** @param way 가장 많은 글자로 본 풀이. 총운에도 같은 글이 짧게 들어간다. */
-    fun read(s: Saju, concern: Concern, way: Section, now: LocalDate): Reading {
+    fun read(s: Saju, concern: Concern, way: Section, dominant: Relation, now: LocalDate): Reading {
         val y = YearLuck(s, YearLuck.target(now))
         val self = when (concern) { Concern.LOVE -> love; Concern.MONEY -> money; else -> work }[s.day.stem]
         val dayBasis = "일간 ${Pillar.STEMS_KO[s.day.stem]}(${s.day.stemHanja})"
@@ -167,7 +167,7 @@ internal object SajuTopics {
                 val met = names(y.loveIn)
                 listOf(
                     Section("연애할 때의 나", self.body, self.sting, dayBasis, self.rough),
-                    section("잘 맞는 사람과 피할 사람", match.getValue(dayRelation.relation), seat), way,
+                    section(if (s.birth.gender == Gender.FEMALE) "잘 맞는 남자, 피할 남자" else "잘 맞는 여자, 피할 여자", match.getValue(dayRelation.relation), seat), way,
                     section("만날 기회", count(n, loveCount), "이성을 뜻하는 ${partner.ko} ${n}개"),
                     Section("${y.year}년 연애는 언제", "새로운 사람을 만나기 쉬운 달은 ${met}입니다. 만나는 사람이 있다면 이때 여행이나 가족 소개를 계획해 보세요. ${y.loveCare.name}에는 오해가 생기기 쉬우니 중요한 말은 만나서 하세요.",
                         "${met}에도 집에 있으면 내년에도 혼자요.", basis(y.loveIn + y.loveCare),
@@ -200,7 +200,17 @@ internal object SajuTopics {
                 )
             }
         }
-        return Reading("${concern.label} 사주", self.soft, self.sharp,
-            sections.dropLast(1) + SajuDeep.extras(s, concern) + SajuDeep.decades(s, concern, now) + sections.last() + SajuDeep.months(s, concern, y) + listOfNotNull(s.boundarySection()))
+        val deep = SajuDeep.extras(s, concern)
+        val more = SajuMore.read(s, concern, dominant, y, now)
+        return Reading("${concern.label} 사주", self.soft, self.sharp, listOf(
+            sections[0], sections[1], deep[0], more[0], more[1], sections[3], more[2], more[3], deep[1], sections[2], deep[2], more[4], more[5],
+            more[6], sections[4], SajuDeep.months(s, concern, y), more[7], SajuDeep.decades(s, concern, now),
+        ) + listOfNotNull(s.boundarySection()))
+    }
+
+    /** 총운에 넣는 그 주제의 핵심: 사람이나 일의 종류, 자리, 띠, 그해 */
+    fun digest(s: Saju, concern: Concern, dominant: Relation, now: LocalDate): List<Section> {
+        val more = SajuMore.read(s, concern, dominant, YearLuck(s, YearLuck.target(now)), now)
+        return listOf(SajuDeep.extras(s, concern)[0], more[0], more[1], more[6])
     }
 }

@@ -38,7 +38,10 @@ import com.dalbam.jeombang.core.YearMonthLuck
 fun ResultScreen(r: Reading, harsh: Boolean, saju: Saju?, probe: Probe?, yearly: Boolean, onBack: () -> Unit, onHome: () -> Unit, onProbe: (Probe) -> Unit, onTone: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().background(Ink.Base).systemBarsPadding().verticalScroll(key(probe, harsh) { rememberScrollState() })) {
-        TextAction("뒤로", onBack, Modifier.padding(start = 12.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextAction("뒤로", onBack)
+            TextAction(if (harsh) "살살 듣기" else "독하게 듣기", onTone)
+        }
         // 부적: 누런 종이에 주사로 쓴 한마디
         Column(
             Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth().background(Ink.Paper)

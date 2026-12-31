@@ -117,7 +117,7 @@ object SajuReading {
         )
         topics.firstOrNull { it.first == concern }?.second?.let { way ->
             val title = when (concern) { Concern.LOVE -> "내가 사랑하는 방식"; Concern.MONEY -> "나에게 맞는 돈벌이"; else -> "나에게 맞는 일" }
-            return SajuTopics.read(s, concern, way.copy(title = title), now)
+            return SajuTopics.read(s, concern, way.copy(title = title), dom, now)
         }
         val yearRelation = s.relation(yearPillar.stemElement)
         val year = Section("${sajuYear}년 ${yearPillar.ko}년 운", yearLuck.getValue(yearRelation), Stings.year[yearRelation], "${yearPillar.ko}년의 ${Pillar.STEMS_KO[yearPillar.stem].toString().josa("은", "는")} 나에게 ${TenGod.ofStem(s.day.stem, yearPillar.stem).ko}", Rough.year[yearRelation])
@@ -128,6 +128,6 @@ object SajuReading {
             Section("기운을 돕는 것", helperAdvice.getValue(s.helper), basis = "${if (s.strong) "신강" else "신약"} 사주에 필요한 ${s.helper.hanja}"),
             Section("오늘의 한마디", today.getValue(s.relation(Saju.dayPillar(now).stemElement)), basis = "오늘은 ${Saju.dayPillar(now).ko}일", rough = Rough.today[s.relation(Saju.dayPillar(now).stemElement)]),
         ) + listOfNotNull(s.boundarySection())
-        return Reading("사주", self.verdict, sting.first, listOf(nature) + topics.map { it.second } + rest)
+        return Reading("사주", self.verdict, sting.first, listOf(nature) + topics.flatMap { (c, way) -> listOf(way) + SajuTopics.digest(s, c, dom, now) } + rest)
     }
 }

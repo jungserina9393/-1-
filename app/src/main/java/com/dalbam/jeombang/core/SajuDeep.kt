@@ -142,18 +142,19 @@ internal object SajuDeep {
         val byMonth = seat("월지", s.month.branch, month)
         val byYear = seat("년지", s.year.branch, year)
         val help = "사주에 필요한 ${s.helper.ko} 기운"
-        fun section(title: String, m: Say, basis: String) = Section(title, m.body, m.sting, basis, m.rough)
+        fun section(title: String, m: Say, basis: String, fact: String = "") = Section(title, m.body, m.sting, basis, fact + m.rough)
+        val kind = SajuFacts.kind.getValue(c)[(if (c == Concern.LOVE) partner else s.helper).ordinal] + " "
         return when (c) {
             Concern.LOVE -> listOf(
-                section("만날 사람은 이런 모습", face.getValue(partner), "이성을 뜻하는 ${partner.ko} 기운"),
+                section(if (s.birth.gender == Gender.FEMALE) "어떤 남자를 만나나" else "어떤 여자를 만나나", face.getValue(partner), "이성을 뜻하는 ${partner.ko} 기운", kind),
                 section("연락할 때 버릇", texting.getValue(month.relation), byMonth),
                 section("싸울 때와 헤어진 뒤", fight.getValue(year.relation), byYear))
             Concern.MONEY -> listOf(
-                section("맞는 부업", side.getValue(s.helper), help),
+                section("맞는 부업", side.getValue(s.helper), help, kind),
                 section("나에게 맞는 저축 방법", saving.getValue(month.relation), byMonth),
                 section("빌려주기와 동업", lend.getValue(year.relation), byYear))
             else -> listOf(
-                section("맞는 직업과 부서", jobs.getValue(s.helper), help),
+                section("맞는 직업과 부서", jobs.getValue(s.helper), help, kind),
                 section("면접과 연봉 이야기", interview.getValue(day.relation), seat("일지", s.day.branch, day)),
                 section("그만두고 싶어지는 때", quit.getValue(year.relation), byYear))
         }
@@ -191,8 +192,8 @@ internal object SajuDeep {
             val t = monthly.getValue(c)[m.stemGod.ordinal]
             head + when {
                 i < 10 -> if (harsh) t.second else t.first
-                harsh -> "${y.months[i - 10].name}과 같은 글자가 또 들어오오. 그때 한 실수를 똑같이 하지 마시오."
-                else -> "${y.months[i - 10].name}과 같은 글자가 다시 들어옵니다. 그때 하지 못한 일을 이달에 마무리하세요."
+                harsh -> "${y.months[i - 10].name}과 비슷한 일이 또 생기오. 그때 한 실수를 똑같이 하지 마시오."
+                else -> "${y.months[i - 10].name}과 비슷한 일이 다시 생기기 쉽습니다. 그때 하지 못한 일을 이달에 마무리하세요."
             }
         }.joinToString("\n\n")
         return Section("${y.year}년 열두 달 ${c.label}", text(false), "읽기만 하지 말고 달력에 적으시오.", "달의 천간이 나에게 어떤 십성인지와 지지의 합과 충. 절기로 나눈 달", text(true))

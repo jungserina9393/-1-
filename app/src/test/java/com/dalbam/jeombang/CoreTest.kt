@@ -82,7 +82,7 @@ class CoreTest {
             s.pillars.forEach { assertEquals(it.stem % 2, it.branch % 2) }
             Concern.entries.forEach { c ->
                 val r = SajuReading.read(s, c, LocalDate.of(2026, 12, 28))
-                assertEquals((if (c == Concern.OVERALL) 9 else 10) + if (s.nearby().isEmpty()) 0 else 1, r.sections.size)
+                assertEquals((if (c == Concern.OVERALL) 21 else 18) + if (s.nearby().isEmpty()) 0 else 1, r.sections.size)
                 assertTrue(r.sections.all { it.body.isNotBlank() })
             }
             d = d.plusDays(37); i++
@@ -184,12 +184,17 @@ class CoreTest {
             val rs = listOf(Concern.LOVE, Concern.MONEY, Concern.WORK).map { SajuReading.read(s, it, now) }
             assertEquals(3, rs.map { it.verdict }.toSet().size); assertEquals(3, rs.map { it.sharp }.toSet().size)
             val own = rs.flatMap { r -> r.sections.filter { it.title != "태어난 시각이 경계에 있어요" } }
-            assertEquals(30, own.map { it.body }.toSet().size); assertEquals(30, own.map { it.text(true) }.toSet().size)
-            rs.forEach { r -> assertEquals(r.sections.size, r.sections.map { it.sting ?: it.title }.toSet().size) }; assertEquals(30, own.map { it.title }.toSet().size)
-            rs.forEach { r -> listOf(false, true).forEach { h -> assertTrue("${r.name} ${r.sections.sumOf { it.text(h).length }}", r.sections.sumOf { it.text(h).length } > 1100) } }
+            assertEquals(54, own.map { it.body }.toSet().size); assertEquals(54, own.map { it.text(true) }.toSet().size)
+            rs.forEach { r -> assertEquals(r.sections.size, r.sections.map { it.sting ?: it.title }.toSet().size) }; assertEquals(54, own.map { it.title }.toSet().size)
+            rs.forEach { r -> listOf(false, true).forEach { h -> assertTrue("${r.name} ${r.sections.sumOf { it.text(h).length }}", r.sections.sumOf { it.text(h).length } > 1900) } }
             if (i == 7) rs.forEach { r -> println("LEN ${r.name} soft ${r.sections.sumOf { it.body.length }} harsh ${r.sections.sumOf { it.text(true).length + (it.sting?.length ?: 0) }}") }
             if (i == 7) java.io.File("build/topics.txt").writeText(rs.joinToString("\n\n") { r -> "## ${r.name} / ${r.verdict} / ${r.sharp}\n" + r.sections.joinToString("\n\n") { "[${it.title}] ${it.sting}\n${it.body}\n독: ${it.rough}\n근거: ${it.basis}" } })
             rs.forEach { r -> val ages = r.sections.first { it.title.startsWith("나이대별") }.body.split("\n\n").map { it.substringAfter("\n") }; ages.zipWithNext().forEach { (a, b) -> assertTrue(a, a != b) } }
+            val other = mapOf("연애 사주" to listOf("월급", "연봉", "승진", "부업"), "일 사주" to listOf("연애", "고백", "데이트"))
+            rs.forEach { r -> r.sections.forEach { sec -> other[r.name].orEmpty().forEach { w -> assertTrue("${r.name} ${sec.title}: $w", w !in sec.title && (r.name != "일 사주" || w !in sec.body + sec.text(true))) } } }
+            rs.forEach { r -> r.sections.forEach { sec -> listOf(sec.body, sec.text(true), sec.sting.orEmpty(), sec.title).forEach { assertTrue(it, "{" !in it) } } }
+            SajuReading.read(s, Concern.OVERALL, now).let { all -> assertEquals(all.sections.size, all.sections.map { it.title }.toSet().size)
+                rs.forEach { r -> assertTrue(all.sections.count { x -> r.sections.any { it.title == x.title } } >= 4 * 1) } }
             sizes += rs.map { r -> r.sections.sumOf { it.text(true).length + (it.sting?.length ?: 0) } }
             if (i == 599) println("LEN harsh avg ${sizes.average().toInt()} min ${sizes.min()} max ${sizes.max()}")
             own.forEach { sec -> jargon.forEach { w -> assertTrue("${sec.title}: $w", w !in sec.body && w !in sec.text(true)) } }
